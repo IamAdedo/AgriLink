@@ -1,11 +1,11 @@
 # 🌱 AgriLink — Fresh Farm Connect
 
 > For **DEVHACK 2026 @ Ilorin Innovation Hub** \
-> July 17, 2026. 
+> July 17, 2026.
 >> Team Dynamic Minds
 >>> 6th Position
 
-**AgriLink** is a direct farm-to-table digital platform designed to eliminate intermediaries, reduce food waste, and provide urban consumers with instant access to fresh, locally sourced agricultural produce. 
+**AgriLink** is a direct farm-to-table digital platform designed to eliminate intermediaries, reduce food waste, and provide urban consumers with instant access to fresh, locally sourced agricultural produce.
 
 🚀 **Live Web App:** [agrilink-devhack.vercel.app](https://agrilink-devhack.vercel.app)
 
@@ -20,8 +20,8 @@ AgriLink bridges this gap with a modern web application that directly links cons
 ---
 ## Team
 Name: Dynamic Minds
- 
-### Team Members 
+
+### Team Members
 > **Saheed G. Sasere** - *Team Leader / Presenter / Developer* \
 > **[Balogun Khadijah](https://github.com/Khadijah-02)** - *UI/UX Designer* \
 > **[Ibrahim S. Adedo](https://iamadedo-profile.vercel.app)** - *Lead Developer* \
@@ -57,7 +57,7 @@ Name: Dynamic Minds
 ## 🛠️ Tech Stack & Architecture
 
 *   **Frontend:** React / Next.js (Optimized for speed and SEO)
-*   **Deployment:** Vercel 
+*   **Deployment:** Vercel
 *   **Styling:** Tailwind CSS (Fully responsive across mobile and desktop devices)
 *   **Data Strategy:** Designed to scale using lightweight JSON structures and API endpoints for rapid iteration.
 
@@ -103,7 +103,6 @@ Follow these steps to set up and run the project environment locally:
 
 Project ![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.agrilink&color=blue&label=Project%20Views) \
 Total developer profile ![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.IamAdedo&color=blue&label=Total%20Profile%Visitor%20Count)
-
 
 </div>
 
