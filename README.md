@@ -23,7 +23,7 @@ Name: Dynamic Minds
  
 ### Team Members 
 > **Saheed G. Sasere** - *Team Leader / Presenter / Developer* \
-> **[Balogun Khadijah](https://github.com/Khadijah-o2)** - *UI/UX Designer* \
+> **[Balogun Khadijah](https://github.com/Khadijah-02)** - *UI/UX Designer* \
 > **[Ibrahim S. Adedo](https://iamadedo-profile.vercel.app)** - *Lead Developer* \
 > **Alimi Afeez O**. - *Presentation Designer* \
 > **[Babatunde David](https://linkedin.com/in/david-babatunde12)** - *App testing/Demonstrator* \
