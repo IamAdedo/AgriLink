@@ -23,7 +23,7 @@ Name: Dynamic Minds
  
 ### Team Members 
 > **Saheed G. Sasere** - *Team Leader / Presenter / Developer* \
-> **Balogun Khadijah** - *UI/UX Designer* \
+> **[Balogun Khadijah](https://github.com/Khadijah-o2)** - *UI/UX Designer* \
 > **[Ibrahim S. Adedo](https://iamadedo-profile.vercel.app)** - *Lead Developer* \
 > **Alimi Afeez O**. - *Presentation Designer* \
 > **[Babatunde David](https://linkedin.com/in/david-babatunde12)** - *App testing/Demonstrator* \
@@ -96,6 +96,15 @@ Follow these steps to set up and run the project environment locally:
 
 *Built with 💚 for the DevHack Hackathon, Beyond the Screen. Hosted By Ilorin Innovation Hub*
 
+<div align="center">
+
+  <p>Made with ❤️ and too much coffee by IamAdedo—𝕃ꋬꑓꐞ Ɍɨ⩔ꋬ ꀍꋊ꓄Ɍ 𓆩☬𓆪</p>
+
+
+![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.agrilink&color=blue&label=PROFILE+VIEWS)
+
+
+</div>
 
 
 
