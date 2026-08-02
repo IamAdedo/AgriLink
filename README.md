@@ -98,10 +98,11 @@ Follow these steps to set up and run the project environment locally:
 
 <div align="center">
 
-  <p>Made with ❤️ and too much coffee by IamAdedo—𝕃ꋬꑓꐞ Ɍɨ⩔ꋬ ꀍꋊ꓄Ɍ 𓆩☬𓆪</p>
+  <p>Made with ❤️ and too much coffee by IamAdedo—The Lazy Hunter</p>
 
 
-![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.agrilink&color=blue&label=PROFILE+VIEWS)
+Project ![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.agrilink&color=blue&label=Project%20Views) \
+Total profile ![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.agrilink&color=blue&label=Total%20Profile%Visitor%20Count)
 
 
 </div>
