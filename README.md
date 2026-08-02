@@ -102,7 +102,7 @@ Follow these steps to set up and run the project environment locally:
 
 
 Project ![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.agrilink&color=blue&label=Project%20Views) \
-Total profile ![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.IamAdedo&color=blue&label=Total%20Profile%Visitor%20Count)
+Total developer profile ![Profile Views](https://visitor-badge.laobi.icu/badge?page_id=IamAdedo.IamAdedo&color=blue&label=Total%20Profile%Visitor%20Count)
 
 
 </div>
