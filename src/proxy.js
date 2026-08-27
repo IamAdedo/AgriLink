@@ -5,34 +5,35 @@ const protectedRoutes = ["/dashboard", "/checkout", "/orders", "/driver", "/mana
 const authRoutes = ["/login", "/signup"];
 
 export async function proxy(request) {
-  const { pathname } = request.nextUrl;
+  try {
+    const { pathname } = request.nextUrl;
+    let supabaseResponse = NextResponse.next({ request });
 
-  // Create response so we can modify cookies
-  let supabaseResponse = NextResponse.next({ request });
+    const supabase = updateSession(request, supabaseResponse);
+    const { data: { user } } = await supabase.auth.getUser();
 
-  // Refresh the Supabase auth session
-  const supabase = updateSession(request, supabaseResponse);
-  const { data: { user } } = await supabase.auth.getUser();
+    const isProtected = protectedRoutes.some((r) => pathname.startsWith(r));
+    const isAuthRoute = authRoutes.some((r) => pathname.startsWith(r));
 
-  const isProtected = protectedRoutes.some((r) => pathname.startsWith(r));
-  const isAuthRoute = authRoutes.some((r) => pathname.startsWith(r));
+    if (isProtected && !user) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.searchParams.set("redirect", pathname);
+      return NextResponse.redirect(url);
+    }
 
-  // Redirect unauthenticated users away from protected routes
-  if (isProtected && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(url);
+    if (isAuthRoute && user) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      return NextResponse.redirect(url);
+    }
+
+    return supabaseResponse;
+  } catch (err) {
+    // If Supabase is unreachable, let the request through without auth
+    // The client-side AppProvider will handle the unauthenticated state
+    return NextResponse.next({ request });
   }
-
-  // Redirect authenticated users away from login/signup
-  if (isAuthRoute && user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return NextResponse.redirect(url);
-  }
-
-  return supabaseResponse;
 }
 
 export const config = {

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function getProducts() {
   const supabase = await createClient();
+  if (!supabase) return [];
   const { data, error } = await supabase
     .from("products")
     .select(`

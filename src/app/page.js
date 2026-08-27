@@ -3,6 +3,8 @@
 import React, { useEffect } from "react";
 import { useApp } from "@/lib/AppContext";
 import { useRouter } from "next/navigation";
+import AppLayout from "@/components/AppLayout";
+import CustomerHome from "@/components/CustomerHome";
 
 export default function Home() {
   const { isLoaded, user, profile } = useApp();
@@ -23,10 +25,6 @@ export default function Home() {
         case "superadmin":
           router.replace("/admin");
           break;
-        default:
-          // customer — redirect to home route which is /, but we're already here
-          // The AppLayout + Navbar will handle navigation
-          break;
       }
     }
   }, [isLoaded, user, profile, router]);
@@ -42,7 +40,11 @@ export default function Home() {
     );
   }
 
-  return null;
+  return (
+    <AppLayout>
+      <CustomerHome />
+    </AppLayout>
+  );
 }
 
 const loadingStyle = {
