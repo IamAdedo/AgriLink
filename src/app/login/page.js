@@ -1,11 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { loginAction } from "@/lib/actions/auth";
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<div style={loadingStyle}><div style={spinnerStyle}></div></div>}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const searchParams = useSearchParams();
   const message = searchParams.get("message");
   const redirectTo = searchParams.get("redirect");
@@ -189,4 +197,21 @@ const successBannerStyle = {
   fontSize: "13px",
   fontWeight: "500",
   marginBottom: "8px"
+};
+
+const loadingStyle = {
+  minHeight: "100vh",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  backgroundColor: "var(--background)"
+};
+
+const spinnerStyle = {
+  width: "32px",
+  height: "32px",
+  border: "3px solid var(--border)",
+  borderTopColor: "var(--primary)",
+  borderRadius: "50%",
+  animation: "pulse 1s infinite linear"
 };
