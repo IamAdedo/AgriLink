@@ -9,6 +9,7 @@ import { initiatePayment } from '@/lib/actions/payment';
 export default function CustomerCart() {
   const { cart, updateCartQuantity, removeFromCart, user, profile } = useApp();
   const router = useRouter();
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [address, setAddress] = useState('Plot 104, Wuse II, Abuja, Nigeria');
   const [promoCode, setPromoCode] = useState('');
   const [promoInput, setPromoInput] = useState('');
@@ -64,6 +65,12 @@ export default function CustomerCart() {
 
   const handleCheckout = async () => {
     if (cart.length === 0 || loading) return;
+
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+
     setCheckoutError('');
     setLoading(true);
 
@@ -213,6 +220,26 @@ export default function CustomerCart() {
         </div>
       )}
     </div>
+
+    {showAuthModal && (
+      <div style={modalOverlayStyle} onClick={() => setShowAuthModal(false)}>
+        <div style={modalContentStyle} className="premium-card" onClick={(e) => e.stopPropagation()}>
+          <div style={modalIconStyle}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <h3 style={modalTitleStyle}>Sign in to continue</h3>
+          <p style={modalDescStyle}>You need an account to place an order and track your deliveries.</p>
+          <div style={modalBtnsStyle}>
+            <button onClick={() => router.push('/login')} style={modalLoginBtnStyle}>Sign In</button>
+            <button onClick={() => router.push('/signup')} style={modalSignupBtnStyle}>Create Account</button>
+          </div>
+          <button onClick={() => setShowAuthModal(false)} style={modalCloseBtnStyle}>Continue Browsing</button>
+        </div>
+      </div>
+    )}
   );
 }
 
@@ -527,4 +554,82 @@ const checkoutBtnStyle = {
   boxShadow: 'var(--shadow-sm)',
   textAlign: 'center',
   marginTop: '10px'
+};
+
+const modalOverlayStyle = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  backgroundColor: 'rgba(0,0,0,0.5)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 1000,
+  padding: '24px'
+};
+const modalContentStyle = {
+  width: '100%',
+  maxWidth: '380px',
+  padding: '32px 28px',
+  textAlign: 'center',
+  borderRadius: '20px'
+};
+const modalIconStyle = {
+  width: '72px',
+  height: '72px',
+  borderRadius: '50%',
+  backgroundColor: 'var(--primary-light)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  margin: '0 auto 16px',
+  border: '2px solid var(--primary)'
+};
+const modalTitleStyle = {
+  fontSize: '18px',
+  fontWeight: '700',
+  color: 'var(--foreground)',
+  marginBottom: '8px'
+};
+const modalDescStyle = {
+  fontSize: '13px',
+  color: 'var(--muted)',
+  lineHeight: '1.5',
+  marginBottom: '24px'
+};
+const modalBtnsStyle = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '10px',
+  marginBottom: '12px'
+};
+const modalLoginBtnStyle = {
+  padding: '12px',
+  borderRadius: 'var(--radius-sm)',
+  backgroundColor: 'var(--primary)',
+  color: 'white',
+  fontSize: '14px',
+  fontWeight: '700',
+  cursor: 'pointer',
+  border: 'none'
+};
+const modalSignupBtnStyle = {
+  padding: '12px',
+  borderRadius: 'var(--radius-sm)',
+  backgroundColor: 'transparent',
+  color: 'var(--primary)',
+  fontSize: '14px',
+  fontWeight: '700',
+  cursor: 'pointer',
+  border: '2px solid var(--primary)'
+};
+const modalCloseBtnStyle = {
+  background: 'none',
+  border: 'none',
+  color: 'var(--muted)',
+  fontSize: '12px',
+  cursor: 'pointer',
+  padding: '4px 8px'
 };

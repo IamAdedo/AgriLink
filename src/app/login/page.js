@@ -75,6 +75,9 @@ function LoginForm() {
               placeholder="••••••••"
               style={inputStyle}
             />
+            <div style={{ textAlign: "right", marginTop: "2px" }}>
+              <Link href="/auth/reset-password" style={{ fontSize: "12px", color: "var(--accent)", textDecoration: "none" }}>Forgot password?</Link>
+            </div>
           </div>
 
           <button type="submit" disabled={loading} style={submitBtnStyle}>
