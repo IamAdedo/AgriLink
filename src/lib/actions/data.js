@@ -113,7 +113,7 @@ export async function getMerchantData() {
       .from("products")
       .select("*")
       .eq("merchant_id", merchant.id)
-      .order("created_at", ascending: false),
+      .order("created_at", { ascending: false }),
   ]);
 
   return {
