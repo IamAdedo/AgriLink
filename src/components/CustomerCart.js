@@ -93,6 +93,7 @@ export default function CustomerCart() {
   };
 
   return (
+    <>
     <div style={containerStyle}>
       <h2 style={titleStyle}>Shopping Cart</h2>
 
