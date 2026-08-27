@@ -12,10 +12,14 @@ export function AppProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [theme, setTheme] = useState("light");
 
-  const supabase = createClient();
-
   // --- Auth listener ---
   useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) {
+      setIsLoaded(true);
+      return;
+    }
+
     let mounted = true;
 
     async function init() {
@@ -33,13 +37,11 @@ export function AppProvider({ children }) {
         if (mounted) setProfile(prof);
       }
 
-      // Load cart from localStorage
       try {
         const storedCart = localStorage.getItem("agrilink_cart");
         if (storedCart) setCart(JSON.parse(storedCart));
       } catch {}
 
-      // Load theme from localStorage
       try {
         const storedTheme = localStorage.getItem("agrilink_theme") || "light";
         setTheme(storedTheme);
@@ -127,7 +129,6 @@ export function AppProvider({ children }) {
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  // --- Notification state (in-memory only for now) ---
   const [notifications, setNotifications] = useState([]);
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
