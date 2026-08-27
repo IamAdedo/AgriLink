@@ -1,21 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useApp } from "@/lib/AppContext";
-import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Navbar from "@/components/Navbar";
-import { logoutAction } from "@/lib/actions/auth";
 
 export default function AppLayout({ children }) {
-  const { isLoaded, user, profile } = useApp();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (isLoaded && !user) {
-      router.push("/login");
-    }
-  }, [isLoaded, user, router]);
+  const { isLoaded } = useApp();
 
   if (!isLoaded) {
     return (
@@ -27,8 +18,6 @@ export default function AppLayout({ children }) {
       </div>
     );
   }
-
-  if (!user) return null;
 
   return (
     <div className="app-layout-root">

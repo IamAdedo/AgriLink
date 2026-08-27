@@ -100,48 +100,57 @@ export default function Header() {
       <div style={actionsStyle}>
         <div className="header-nav-icons">{renderMobileNav()}</div>
 
-        <div style={{ position: "relative" }}>
-          <button onClick={handleToggleNotifications} style={iconBtnStyle}>
-            <BellIcon />
-            {unreadCount > 0 && <span style={badgeStyle}>{unreadCount}</span>}
-          </button>
-          {showNotifications && (
-            <div style={dropdownStyle} className="premium-card">
-              <div style={dropdownHeaderStyle}>
-                <h4>Notifications</h4>
-                {unreadCount > 0 && <span style={unreadBadgeStyle}>{unreadCount} new</span>}
-              </div>
-              <div style={dropdownBodyStyle} className="no-scrollbar">
-                {notifications.length === 0 ? (
-                  <p style={emptyNotifStyle}>No notifications yet.</p>
-                ) : (
-                  notifications.map((notif) => (
-                    <div key={notif.id} style={notifItemStyle}>
-                      <div style={notifBulletStyle}></div>
-                      <div>
-                        <h5 style={notifTitleStyle}>{notif.title}</h5>
-                        <p style={notifMsgStyle}>{notif.message}</p>
-                        <span style={notifTimeStyle}>{new Date(notif.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
         <button onClick={toggleTheme} className="theme-toggle" title="Toggle theme">
           {theme === "light" ? <MoonIcon /> : <SunIcon />}
         </button>
 
-        <div style={userCardStyle} className="header-user-card">
-          <div style={avatarStyle}>{profile?.full_name?.charAt(0) || "U"}</div>
-          <div style={userInfoStyle} className="header-user-info">
-            <h4 style={userNameStyle}>{profile?.full_name || "User"}</h4>
-            <span style={userRoleStyle}>{roleLabel}</span>
+        {user ? (
+          <>
+            <div style={{ position: "relative" }}>
+              <button onClick={handleToggleNotifications} style={iconBtnStyle}>
+                <BellIcon />
+                {unreadCount > 0 && <span style={badgeStyle}>{unreadCount}</span>}
+              </button>
+              {showNotifications && (
+                <div style={dropdownStyle} className="premium-card">
+                  <div style={dropdownHeaderStyle}>
+                    <h4>Notifications</h4>
+                    {unreadCount > 0 && <span style={unreadBadgeStyle}>{unreadCount} new</span>}
+                  </div>
+                  <div style={dropdownBodyStyle} className="no-scrollbar">
+                    {notifications.length === 0 ? (
+                      <p style={emptyNotifStyle}>No notifications yet.</p>
+                    ) : (
+                      notifications.map((notif) => (
+                        <div key={notif.id} style={notifItemStyle}>
+                          <div style={notifBulletStyle}></div>
+                          <div>
+                            <h5 style={notifTitleStyle}>{notif.title}</h5>
+                            <p style={notifMsgStyle}>{notif.message}</p>
+                            <span style={notifTimeStyle}>{new Date(notif.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div style={userCardStyle} className="header-user-card">
+              <div style={avatarStyle}>{profile?.full_name?.charAt(0) || "U"}</div>
+              <div style={userInfoStyle} className="header-user-info">
+                <h4 style={userNameStyle}>{profile?.full_name || "User"}</h4>
+                <span style={userRoleStyle}>{roleLabel}</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div style={authBtnsStyle}>
+            <button onClick={() => router.push("/login")} style={loginBtnStyle}>Sign In</button>
+            <button onClick={() => router.push("/signup")} style={signupBtnStyle}>Sign Up</button>
           </div>
-        </div>
+        )}
       </div>
     </header>
   );
@@ -184,3 +193,6 @@ const notifBulletStyle = { width: "6px", height: "6px", borderRadius: "50%", bac
 const notifTitleStyle = { fontSize: "12px", fontWeight: "700", color: "var(--foreground)", marginBottom: "2px" };
 const notifMsgStyle = { fontSize: "11px", color: "var(--muted)", lineHeight: "1.4", marginBottom: "4px" };
 const notifTimeStyle = { fontSize: "9px", color: "var(--muted)", fontWeight: "500" };
+const authBtnsStyle = { display: "flex", gap: "6px", alignItems: "center" };
+const loginBtnStyle = { padding: "6px 14px", borderRadius: "var(--radius-sm)", border: "1px solid var(--primary)", backgroundColor: "transparent", color: "var(--primary)", fontSize: "12px", fontWeight: "600", cursor: "pointer" };
+const signupBtnStyle = { padding: "6px 14px", borderRadius: "var(--radius-sm)", border: "none", backgroundColor: "var(--primary)", color: "white", fontSize: "12px", fontWeight: "600", cursor: "pointer" };

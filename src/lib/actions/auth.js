@@ -36,6 +36,7 @@ export async function signupAction(formData) {
     password,
     options: {
       data: { full_name: fullName, phone, role },
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_URL || "http://localhost:3000"}/auth/callback`,
     },
   });
 

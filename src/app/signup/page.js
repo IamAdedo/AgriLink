@@ -63,7 +63,6 @@ export default function SignupPage() {
               <option value="customer">Customer</option>
               <option value="farmer">Farmer</option>
               <option value="driver">Driver</option>
-              <option value="manager">Manager</option>
             </select>
           </div>
 
