@@ -1,18 +1,36 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useApp } from '@/lib/AppContext';
+import { useRouter } from 'next/navigation';
+import { getUserOrders, updateOrderStatus } from '@/lib/actions/data';
 
 export default function CustomerTracking() {
-  const { orders, deliveries, updateOrderStatus } = useApp();
+  const router = useRouter();
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedOrderId, setSelectedOrderId] = useState('');
 
-  // Get active orders (all orders except delivered/cancelled)
-  const activeOrders = orders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled');
-  const pastOrders = orders.filter(o => o.status === 'delivered' || o.status === 'cancelled');
+  const fetchOrders = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await getUserOrders();
+      setOrders(data || []);
+    } catch (err) {
+      console.error('Failed to fetch orders:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    // Auto-select the newest active order if available
+    fetchOrders();
+  }, [fetchOrders]);
+
+  const activeOrders = orders.filter(o => o.status !== 'DELIVERED' && o.status !== 'CANCELLED');
+  const pastOrders = orders.filter(o => o.status === 'DELIVERED' || o.status === 'CANCELLED');
+
+  useEffect(() => {
     if (activeOrders.length > 0 && !selectedOrderId) {
       setSelectedOrderId(activeOrders[0].id);
     } else if (orders.length > 0 && !selectedOrderId) {
@@ -21,20 +39,15 @@ export default function CustomerTracking() {
   }, [orders, activeOrders, selectedOrderId]);
 
   const selectedOrder = orders.find(o => o.id === selectedOrderId);
-  const selectedDelivery = deliveries.find(d => d.orderId === selectedOrderId);
 
-  // Initialize Leaflet Map for Live Tracking
   useEffect(() => {
-    if (typeof window === 'undefined' || !selectedOrder || selectedOrder.status !== 'in_transit' || !selectedDelivery) return;
-    
-    // Dynamically load leaflet
+    if (typeof window === 'undefined' || !selectedOrder || selectedOrder.status !== 'IN_TRANSIT') return;
+
     const L = require('leaflet');
-    
-    // Check if container exists
+
     const mapContainer = document.getElementById('map-customer');
     if (!mapContainer) return;
 
-    // Reset container default icons in Leaflet to prevent broken image references
     delete L.Icon.Default.prototype._getIconUrl;
     L.Icon.Default.mergeOptions({
       iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -42,24 +55,20 @@ export default function CustomerTracking() {
       shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
     });
 
-    const driverLoc = selectedDelivery.currentLocation || [9.0820, 7.4100];
-    const farmLoc = [9.0820, 7.4100]; // Abdullahi Farms default
-    const consumerLoc = [9.0710, 7.4050]; // Amina Wuse II default
+    const farmLoc = [9.0820, 7.4100];
+    const consumerLoc = [9.0710, 7.4050];
+    const driverLoc = [9.0765, 7.4075];
 
-    // Initialize Map
     const map = L.map('map-customer', {
       zoomControl: false
     }).setView(driverLoc, 14);
 
-    // Zoom buttons in bottom-right
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    // Tile Layer
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
 
-    // Dynamic Markers using custom DivIcons to ensure they load offline/locally
     const farmIcon = L.divIcon({
       html: `<div style="font-size: 24px; background: white; border-radius: 50%; padding: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); display:flex; align-items:center; justify-content:center; width:36px; height:36px; border: 2px solid var(--primary)">🚜</div>`,
       className: 'custom-icon',
@@ -81,39 +90,42 @@ export default function CustomerTracking() {
       iconAnchor: [19, 19]
     });
 
-    L.marker(farmLoc, { icon: farmIcon }).addTo(map).bindPopup('<strong>Pickup:</strong> Abdullahi Farms');
-    L.marker(consumerLoc, { icon: consumerIcon }).addTo(map).bindPopup('<strong>Drop-off:</strong> Amina (Home)');
-    const driverMarker = L.marker(driverLoc, { icon: driverIcon }).addTo(map).bindPopup('<strong>Driver (Tunde):</strong> In Transit').openPopup();
+    L.marker(farmLoc, { icon: farmIcon }).addTo(map).bindPopup('<strong>Pickup:</strong> Farm');
+    L.marker(consumerLoc, { icon: consumerIcon }).addTo(map).bindPopup('<strong>Drop-off:</strong> Your Location');
+    L.marker(driverLoc, { icon: driverIcon }).addTo(map).bindPopup('<strong>Driver:</strong> In Transit').openPopup();
 
-    // Draw route line
-    const points = selectedDelivery.routePoints || [farmLoc, consumerLoc];
-    L.polyline(points, { 
-      color: 'var(--primary)', 
-      weight: 4, 
+    L.polyline([farmLoc, consumerLoc], {
+      color: 'var(--primary)',
+      weight: 4,
       opacity: 0.8,
       dashArray: '5, 10'
     }).addTo(map);
 
-    // Pan map to follow driver
     map.panTo(driverLoc);
 
     return () => {
       map.remove();
     };
-  }, [selectedOrderId, selectedDelivery, selectedOrder]);
+  }, [selectedOrderId, selectedOrder]);
 
-  const handleConfirmDelivery = () => {
-    updateOrderStatus(selectedOrderId, 'delivered');
+  const handleConfirmDelivery = async () => {
+    if (!selectedOrderId) return;
+    try {
+      await updateOrderStatus(selectedOrderId, 'DELIVERED');
+      setOrders(prev => prev.map(o => o.id === selectedOrderId ? { ...o, status: 'DELIVERED' } : o));
+    } catch (err) {
+      console.error('Failed to confirm delivery:', err);
+    }
   };
 
   const getStatusStepIndex = (status) => {
     switch (status) {
-      case 'pending': return 0;
-      case 'accepted':
-      case 'preparing': return 1;
-      case 'ready': return 2;
-      case 'in_transit': return 3;
-      case 'delivered': return 4;
+      case 'PENDING': return 0;
+      case 'PAID':
+      case 'PREPARING': return 1;
+      case 'READY': return 2;
+      case 'IN_TRANSIT': return 3;
+      case 'DELIVERED': return 4;
       default: return 0;
     }
   };
@@ -130,7 +142,9 @@ export default function CustomerTracking() {
     <div style={containerStyle}>
       <h2 style={titleStyle}>Order Tracking</h2>
 
-      {orders.length === 0 ? (
+      {loading ? (
+        <p style={emptyTextStyle}>Loading orders...</p>
+      ) : orders.length === 0 ? (
         <p style={emptyTextStyle}>You have not placed any orders yet.</p>
       ) : (
         <div style={layoutStyle}>
@@ -148,11 +162,11 @@ export default function CustomerTracking() {
                   className="premium-card"
                 >
                   <div style={cardHeaderStyle}>
-                    <strong>Order #{o.id.split('-')[1]}</strong>
-                    <span style={{ ...statusBadgeStyle, backgroundColor: `var(--status-${o.status})` }}>{o.status.toUpperCase()}</span>
+                    <strong>Order #{o.id.split('-')[0].slice(0, 8)}</strong>
+                    <span style={{ ...statusBadgeStyle, backgroundColor: `var(--status-${o.status.toLowerCase()})` }}>{o.status}</span>
                   </div>
-                  <span style={cardSubStyle}>{o.vendorName}</span>
-                  <strong style={cardPriceStyle}>₦{o.totalPrice.toLocaleString()}</strong>
+                  <span style={cardSubStyle}>{o.merchants?.name || 'Unknown Farm'}</span>
+                  <strong style={cardPriceStyle}>₦{Number(o.total_amount).toLocaleString()}</strong>
                 </button>
               ))
             )}
@@ -167,11 +181,11 @@ export default function CustomerTracking() {
                   className="premium-card"
                 >
                   <div style={cardHeaderStyle}>
-                    <strong>Order #{o.id.split('-')[1]}</strong>
-                    <span style={{ ...statusBadgeStyle, backgroundColor: 'var(--status-delivered)' }}>DELIVERED</span>
+                    <strong>Order #{o.id.split('-')[0].slice(0, 8)}</strong>
+                    <span style={{ ...statusBadgeStyle, backgroundColor: 'var(--status-delivered)' }}>{o.status}</span>
                   </div>
-                  <span style={cardSubStyle}>{o.vendorName}</span>
-                  <strong style={cardPriceStyle}>₦{o.totalPrice.toLocaleString()}</strong>
+                  <span style={cardSubStyle}>{o.merchants?.name || 'Unknown Farm'}</span>
+                  <strong style={cardPriceStyle}>₦{Number(o.total_amount).toLocaleString()}</strong>
                 </button>
               ))}
             </div>
@@ -182,29 +196,27 @@ export default function CustomerTracking() {
             <div style={mainPanelStyle} className="premium-card">
               <div style={detailHeaderStyle}>
                 <div>
-                  <h3 style={detailTitleStyle}>Order #{selectedOrder.id}</h3>
-                  <span style={detailSubStyle}>From: {selectedOrder.vendorName}</span>
+                  <h3 style={detailTitleStyle}>Order #{selectedOrder.id.split('-')[0].slice(0, 8)}</h3>
+                  <span style={detailSubStyle}>From: {selectedOrder.merchants?.name || 'Unknown Farm'}</span>
                 </div>
                 <div style={detailTotalStyle}>
                   <span>Total Amount</span>
-                  <strong>₦{selectedOrder.totalPrice.toLocaleString()}</strong>
+                  <strong>₦{Number(selectedOrder.total_amount).toLocaleString()}</strong>
                 </div>
               </div>
 
               {/* Real-time map when in transit */}
-              {selectedOrder.status === 'in_transit' && (
+              {selectedOrder.status === 'IN_TRANSIT' && (
                 <div style={mapSectionStyle}>
                   <h4 style={mapHeaderStyle}>Live Delivery Route (Abuja)</h4>
                   <div id="map-customer" style={mapContainerStyle}></div>
-                  {selectedDelivery && (
-                    <div style={driverInfoBarStyle}>
-                      <div style={driverAvatarStyle}>T</div>
-                      <div>
-                        <strong>Tunde Oyelese (Logistics Partner)</strong>
-                        <p style={driverSubStyle}>Simulating real-time route navigation</p>
-                      </div>
+                  <div style={driverInfoBarStyle}>
+                    <div style={driverAvatarStyle}>D</div>
+                    <div>
+                      <strong>Driver Assigned</strong>
+                      <p style={driverSubStyle}>Tracking active route navigation</p>
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
 
@@ -244,8 +256,8 @@ export default function CustomerTracking() {
                 </div>
               </div>
 
-              {/* Confirm Receipt (Only if status is in_transit or ready, or simulating receipt confirmation) */}
-              {selectedOrder.status === 'in_transit' && (
+              {/* Confirm Receipt */}
+              {selectedOrder.status === 'IN_TRANSIT' && (
                 <div style={confirmBoxStyle}>
                   <p style={confirmTextStyle}>Has your order arrived? Clicking below verifies delivery and releases payment from escrow to the farmer.</p>
                   <button onClick={handleConfirmDelivery} style={confirmBtnStyle}>
@@ -288,8 +300,6 @@ const layoutStyle = {
   gridTemplateColumns: '1fr',
   gap: '24px'
 };
-
-// Larger screen styling can split to '1.2fr 2fr' grid, we render cleanly.
 
 const sidebarStyle = {
   display: 'flex',
@@ -393,17 +403,6 @@ const detailTotalStyle = {
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'flex-end'
-};
-
-const detailTotalLabel = {
-  fontSize: '10px',
-  color: 'var(--muted)'
-};
-
-const detailTotalStyle2 = {
-  fontSize: '16px',
-  fontWeight: '800',
-  color: 'var(--primary)'
 };
 
 const mapSectionStyle = {

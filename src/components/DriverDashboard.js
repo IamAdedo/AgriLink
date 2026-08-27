@@ -1,26 +1,35 @@
 "use client";
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '@/lib/AppContext';
+import { useRouter } from 'next/navigation';
+import { getDeliveryPool, updateOrderStatus } from '@/lib/actions/data';
 
 export default function DriverDashboard() {
-  const { deliveries, orders, acceptDeliveryJob, updateDeliveryStatus, simulateDriverMovement } = useApp();
+  const { user } = useApp();
+  const router = useRouter();
+  const [deliveryPool, setDeliveryPool] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [claiming, setClaiming] = useState(null);
 
-  // Find deliveries associated with this driver (Tunde)
-  const myDeliveries = deliveries.filter(d => d.driverId === 'user-tunde');
-  const activeDelivery = myDeliveries.find(d => d.status !== 'completed');
-  
-  // Open deliveries available to claim (status 'assigned' & driverId null)
-  const openJobs = deliveries.filter(d => d.status === 'assigned' && d.driverId === null);
-  
-  // Delivery stats
-  const completedCount = myDeliveries.filter(d => d.status === 'completed').length;
-  const inTransitCount = myDeliveries.filter(d => d.status === 'delivering' || d.status === 'picking_up').length;
-  const pendingJobsCount = openJobs.length;
+  const fetchData = async () => {
+    try {
+      const data = await getDeliveryPool();
+      setDeliveryPool(data);
+    } catch (e) {
+      console.error('Failed to fetch delivery pool:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const activeOrder = activeDelivery ? orders.find(o => o.id === activeDelivery.orderId) : null;
+  useEffect(() => { fetchData(); }, []);
 
-  // Initialize Leaflet Map for Driver routing
+  const openJobs = deliveryPool.filter(o => o.status === 'READY');
+  const activeDelivery = deliveryPool.find(o => o.status === 'IN_TRANSIT');
+  const completedCount = deliveryPool.filter(o => o.status === 'DELIVERED').length;
+  const inTransitCount = activeDelivery ? 1 : 0;
+
   useEffect(() => {
     if (typeof window === 'undefined' || !activeDelivery) return;
 
@@ -35,9 +44,9 @@ export default function DriverDashboard() {
       shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
     });
 
-    const driverLoc = activeDelivery.currentLocation || [9.0820, 7.4100];
     const farmLoc = [9.0820, 7.4100];
     const consumerLoc = [9.0710, 7.4050];
+    const driverLoc = farmLoc;
 
     const map = L.map('map-driver', { zoomControl: false }).setView(driverLoc, 14);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
@@ -67,46 +76,50 @@ export default function DriverDashboard() {
       iconAnchor: [19, 19]
     });
 
-    L.marker(farmLoc, { icon: farmIcon }).addTo(map).bindPopup('Abdullahi Farms');
-    L.marker(consumerLoc, { icon: consumerIcon }).addTo(map).bindPopup('Amina (Home)');
+    L.marker(farmLoc, { icon: farmIcon }).addTo(map).bindPopup(activeDelivery.merchants?.name || 'Farm');
+    L.marker(consumerLoc, { icon: consumerIcon }).addTo(map).bindPopup('Customer Destination');
     L.marker(driverLoc, { icon: driverIcon }).addTo(map).bindPopup('You are here').openPopup();
 
-    const points = activeDelivery.routePoints || [farmLoc, consumerLoc];
+    const points = [farmLoc, consumerLoc];
     L.polyline(points, { color: 'var(--primary)', weight: 4, opacity: 0.8, dashArray: '5, 10' }).addTo(map);
 
     map.panTo(driverLoc);
 
-    return () => {
-      map.remove();
-    };
+    return () => { map.remove(); };
   }, [activeDelivery]);
 
-  const handleAcceptJob = (orderId) => {
-    acceptDeliveryJob(orderId, 'user-tunde', 'Tunde Oyelese');
+  const handleClaimJob = async (orderId) => {
+    setClaiming(orderId);
+    try {
+      await updateOrderStatus(orderId, 'IN_TRANSIT');
+      await fetchData();
+    } catch (e) {
+      console.error('Failed to claim delivery:', e);
+    } finally {
+      setClaiming(null);
+    }
   };
 
-  const handleUpdateStatus = (status) => {
+  const handleCompleteDelivery = async () => {
     if (!activeDelivery) return;
-    updateDeliveryStatus(activeDelivery.id, status);
-  };
-
-  const handleSimulateStep = () => {
-    if (!activeDelivery) return;
-    simulateDriverMovement(activeDelivery.id);
+    try {
+      await updateOrderStatus(activeDelivery.id, 'DELIVERED');
+      await fetchData();
+    } catch (e) {
+      console.error('Failed to complete delivery:', e);
+    }
   };
 
   return (
     <div style={containerStyle}>
-      {/* Welcome Greeting */}
       <div style={welcomeStyle}>
-        <span style={helloTextStyle}>Welcome, Tunde 🚚</span>
-        <h2 style={subTextStyle}>You have {inTransitCount + pendingJobsCount} deliveries to process today.</h2>
+        <span style={helloTextStyle}>Welcome, Driver 🚚</span>
+        <h2 style={subTextStyle}>You have {inTransitCount + openJobs.length} deliveries to process today.</h2>
       </div>
 
-      {/* Summary Cards Row */}
       <div style={statsRowStyle}>
         <div style={statCardStyle} className="premium-card">
-          <span style={statValStyle}>{pendingJobsCount}</span>
+          <span style={statValStyle}>{openJobs.length}</span>
           <span style={statLabelStyle}>Jobs in Pool</span>
         </div>
         <div style={statCardStyle} className="premium-card">
@@ -119,20 +132,17 @@ export default function DriverDashboard() {
         </div>
       </div>
 
-      {/* Main Grid Layout */}
       <div style={layoutStyle}>
-        
-        {/* Active Transit Delivery Ticket */}
         <div style={activeSectionStyle}>
           <h3 style={sectionTitleStyle}>Current Active Dispatch</h3>
           {activeDelivery ? (
             <div style={activeTicketCardStyle} className="premium-card">
               <div style={ticketHeaderStyle}>
                 <div>
-                  <h4 style={ticketTitleStyle}>Order #{activeDelivery.orderId.split('-')[1]}</h4>
-                  <span style={ticketRewardStyle}>📦 Reward: ₦1,200</span>
+                  <h4 style={ticketTitleStyle}>Order #{activeDelivery.id.slice(0, 8)}</h4>
+                  <span style={ticketRewardStyle}>📦 Reward: ₦{(activeDelivery.delivery_fee || 1200).toLocaleString()}</span>
                 </div>
-                <span style={{ ...statusBadgeStyle, backgroundColor: activeDelivery.status === 'picking_up' ? '#df8502' : 'var(--primary)' }}>
+                <span style={{ ...statusBadgeStyle, backgroundColor: '#df8502' }}>
                   {activeDelivery.status.toUpperCase()}
                 </span>
               </div>
@@ -142,50 +152,29 @@ export default function DriverDashboard() {
                   <span style={dotStyle}>🟢</span>
                   <div>
                     <span style={addressTitleStyle}>Pickup Farm:</span>
-                    <strong style={addressTextStyle}>{activeOrder ? activeOrder.vendorName : 'Abdullahi Farms'}</strong>
+                    <strong style={addressTextStyle}>{activeDelivery.merchants?.name || 'Farm'}</strong>
                   </div>
                 </div>
                 <div style={addressRowStyle}>
                   <span style={{ ...dotStyle, color: 'var(--accent)' }}>🔴</span>
                   <div>
                     <span style={addressTitleStyle}>Recipient Destination:</span>
-                    <strong style={addressTextStyle}>{activeOrder ? activeOrder.deliveryAddress : 'Plot 104, Wuse II, Abuja'}</strong>
+                    <strong style={addressTextStyle}>{activeDelivery.delivery_address || 'No address provided'}</strong>
                   </div>
                 </div>
               </div>
 
-              {/* Leaflet Routing Map */}
               <div style={mapWrapperStyle}>
                 <div id="map-driver" style={mapStyle}></div>
-                
-                {/* Simulator controls overlaid on map */}
-                {activeDelivery.status === 'delivering' && (
-                  <div style={simOverlayStyle}>
-                    <span style={simLabelStyle}>Route Playback Simulator</span>
-                    <button onClick={handleSimulateStep} style={simBtnStyle}>
-                      ▶ Simulate Next GPS Ping
-                    </button>
-                  </div>
-                )}
               </div>
 
               <div style={ticketFooterStyle}>
-                {activeDelivery.status === 'picking_up' && (
-                  <button 
-                    onClick={() => handleUpdateStatus('delivering')} 
-                    style={primaryActionBtnStyle}
-                  >
-                    Confirm Farm Pickup
-                  </button>
-                )}
-                {activeDelivery.status === 'delivering' && (
-                  <button 
-                    onClick={() => handleUpdateStatus('completed')} 
-                    style={{ ...primaryActionBtnStyle, backgroundColor: 'var(--status-delivered)' }}
-                  >
-                    Mark Job Completed
-                  </button>
-                )}
+                <button
+                  onClick={handleCompleteDelivery}
+                  style={{ ...primaryActionBtnStyle, backgroundColor: 'var(--status-delivered)' }}
+                >
+                  Mark Job Completed
+                </button>
               </div>
             </div>
           ) : (
@@ -195,7 +184,6 @@ export default function DriverDashboard() {
           )}
         </div>
 
-        {/* Job Pool Board */}
         <div style={poolSectionStyle}>
           <h3 style={sectionTitleStyle}>Available Deliveries Pool ({openJobs.length})</h3>
           {openJobs.length === 0 ? (
@@ -204,37 +192,33 @@ export default function DriverDashboard() {
             </div>
           ) : (
             <div style={poolListStyle}>
-              {openJobs.map(job => {
-                const associatedOrder = orders.find(o => o.id === job.orderId) || {};
-                return (
-                  <div key={job.id} style={jobCardStyle} className="premium-card">
-                    <div style={jobHeaderStyle}>
-                      <div>
-                        <strong>Order #{job.orderId.split('-')[1]}</strong>
-                        <p style={jobSubStyle}>From: {associatedOrder.vendorName || 'Abdullahi Farms'}</p>
-                      </div>
-                      <strong style={jobPriceStyle}>₦1,200</strong>
+              {openJobs.map(order => (
+                <div key={order.id} style={jobCardStyle} className="premium-card">
+                  <div style={jobHeaderStyle}>
+                    <div>
+                      <strong>Order #{order.id.slice(0, 8)}</strong>
+                      <p style={jobSubStyle}>From: {order.merchants?.name || 'Farm'}</p>
                     </div>
-                    <div style={jobBodyStyle}>
-                      <span>Drop-off Destination:</span>
-                      <strong style={jobAddressStyle}>{associatedOrder.deliveryAddress || 'Wuse II, Abuja'}</strong>
-                      <span>Slot: <strong>{associatedOrder.deliverySlot?.replace('_', ' ').toUpperCase() || 'MORNING'}</strong></span>
-                    </div>
-                    <button 
-                      onClick={() => handleAcceptJob(job.orderId)} 
-                      style={acceptBtnStyle}
-                      disabled={!!activeDelivery}
-                      title={activeDelivery ? "Complete your active delivery first" : "Accept job"}
-                    >
-                      Accept Delivery
-                    </button>
+                    <strong style={jobPriceStyle}>₦{(order.delivery_fee || 1200).toLocaleString()}</strong>
                   </div>
-                );
-              })}
+                  <div style={jobBodyStyle}>
+                    <span>Drop-off Destination:</span>
+                    <strong style={jobAddressStyle}>{order.delivery_address || 'No address provided'}</strong>
+                    <span>Total: <strong>₦{order.total_amount?.toLocaleString() || '0'}</strong></span>
+                  </div>
+                  <button
+                    onClick={() => handleClaimJob(order.id)}
+                    style={acceptBtnStyle}
+                    disabled={!!activeDelivery || claiming === order.id}
+                    title={activeDelivery ? "Complete your active delivery first" : "Claim job"}
+                  >
+                    {claiming === order.id ? 'Claiming...' : 'Accept Delivery'}
+                  </button>
+                </div>
+              ))}
             </div>
           )}
         </div>
-
       </div>
     </div>
   );
@@ -299,8 +283,6 @@ const layoutStyle = {
   gridTemplateColumns: '1fr',
   gap: '24px'
 };
-
-// Desktop screens split layout to 1.6fr 1fr
 
 const activeSectionStyle = {
   display: 'flex',
@@ -406,40 +388,6 @@ const mapWrapperStyle = {
 const mapStyle = {
   height: '220px',
   width: '100%'
-};
-
-const simOverlayStyle = {
-  position: 'absolute',
-  top: '12px',
-  left: '12px',
-  backgroundColor: 'rgba(255,255,255,0.92)',
-  padding: '8px 12px',
-  borderRadius: '8px',
-  border: '1px solid var(--border)',
-  boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-  zIndex: 1000
-};
-
-const simLabelStyle = {
-  fontSize: '9px',
-  fontWeight: '700',
-  color: 'var(--muted)',
-  textTransform: 'uppercase'
-};
-
-const simBtnStyle = {
-  padding: '6px 12px',
-  backgroundColor: '#df8502',
-  color: 'white',
-  borderRadius: '6px',
-  fontSize: '11px',
-  fontWeight: '700',
-  cursor: 'pointer',
-  border: 'none',
-  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
 };
 
 const ticketFooterStyle = {

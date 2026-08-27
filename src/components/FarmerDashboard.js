@@ -1,40 +1,74 @@
 "use client";
 
-import React, { useState } from 'react';
-import { useApp } from '@/lib/AppContext';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { getMerchantData, updateOrderStatus, updateProductStock } from "@/lib/actions/data";
 
 export default function FarmerDashboard() {
-  const { orders, products, updateOrderStatus, updateProductStock } = useApp();
+  const router = useRouter();
+  const [orders, setOrders] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [merchant, setMerchant] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [refillStockId, setRefillStockId] = useState('');
   const [refillVal, setRefillVal] = useState(50);
 
-  // Filter orders related to this farmer (Abdullahi)
-  const farmerOrders = orders.filter(o => o.vendorId === 'user-abdullahi');
-  const activeOrders = farmerOrders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled');
-  
-  // Low stock products (stock <= 10)
-  const lowStockProducts = products.filter(p => p.vendorId === 'user-abdullahi' && p.stock <= 10);
+  useEffect(() => {
+    loadData();
+  }, []);
 
-  const totalEarnings = 235000; // Mock base from blueprint
-
-  const handleUpdateStatus = (orderId, currentStatus) => {
-    if (currentStatus === 'pending') {
-      updateOrderStatus(orderId, 'preparing');
-    } else if (currentStatus === 'preparing') {
-      updateOrderStatus(orderId, 'ready');
+  async function loadData() {
+    setLoading(true);
+    try {
+      const data = await getMerchantData();
+      setMerchant(data.merchant);
+      setOrders(data.orders || []);
+      setProducts(data.products || []);
+    } catch (err) {
+      console.error('Failed to load merchant data:', err);
+    } finally {
+      setLoading(false);
     }
+  }
+
+  const activeOrders = orders.filter(o => o.status !== 'DELIVERED' && o.status !== 'CANCELLED');
+
+  const lowStockProducts = products.filter(p => p.stock_quantity <= 10);
+
+  const totalEarnings = orders
+    .filter(o => o.status === 'DELIVERED')
+    .reduce((sum, o) => sum + (o.total_amount || 0), 0);
+
+  const handleUpdateStatus = async (orderId, currentStatus) => {
+    if (currentStatus === 'PENDING') {
+      await updateOrderStatus(orderId, 'PREPARING');
+    } else if (currentStatus === 'PREPARING') {
+      await updateOrderStatus(orderId, 'READY');
+    }
+    loadData();
   };
 
-  const handleRefillStock = (productId) => {
-    updateProductStock(productId, refillVal);
+  const handleRefillStock = async (productId) => {
+    await updateProductStock(productId, refillVal);
     setRefillStockId('');
+    loadData();
   };
+
+  if (loading) {
+    return (
+      <div style={containerStyle}>
+        <div style={emptyCardStyle} className="premium-card">
+          <p style={emptyTextStyle}>Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={containerStyle}>
       {/* Welcome Greeting */}
       <div style={welcomeStyle}>
-        <span style={helloTextStyle}>Good morning, Abdullahi ☀️</span>
+        <span style={helloTextStyle}>Good morning, {merchant?.name || 'Farmer'} ☀️</span>
         <h2 style={subTextStyle}>Here is your farm performance today.</h2>
       </div>
 
@@ -106,43 +140,43 @@ export default function FarmerDashboard() {
               {activeOrders.map(o => (
                 <div key={o.id} style={orderItemCardStyle} className="premium-card">
                   <div style={orderHeaderStyle}>
-                    <strong>Order #{o.id.split('-')[1]}</strong>
-                    <span style={{ ...statusBadgeStyle, backgroundColor: `var(--status-${o.status})` }}>{o.status.toUpperCase()}</span>
+                    <strong>Order #{o.id.slice(0, 8)}</strong>
+                    <span style={{ ...statusBadgeStyle, backgroundColor: `var(--status-${o.status.toLowerCase()})` }}>{o.status}</span>
                   </div>
-                  <span style={consumerLabelStyle}>Customer: <strong>{o.consumerName}</strong></span>
-                  <span style={addressLabelStyle}>Delivery Slot: <strong>{o.deliverySlot.replace('_', ' ').toUpperCase()}</strong></span>
+                  <span style={consumerLabelStyle}>Customer: <strong>{o.user_id?.slice(0, 8) || 'N/A'}</strong></span>
+                  <span style={addressLabelStyle}>Delivery Address: <strong>{o.delivery_address || 'N/A'}</strong></span>
                   
                   <div style={itemsListWrapperStyle}>
-                    {o.items.map((it, idx) => (
+                    {o.order_items?.map((it, idx) => (
                       <div key={idx} style={orderSubItemStyle}>
-                        <span>{it.productName}</span>
+                        <span>{it.products?.title || 'Product'}</span>
                         <strong>x{it.quantity}</strong>
                       </div>
                     ))}
                   </div>
 
                   <div style={orderFooterStyle}>
-                    <strong style={orderPriceStyle}>₦{o.totalPrice.toLocaleString()}</strong>
-                    {o.status === 'pending' && (
+                    <strong style={orderPriceStyle}>₦{(o.total_amount || 0).toLocaleString()}</strong>
+                    {o.status === 'PENDING' && (
                       <button 
-                        onClick={() => handleUpdateStatus(o.id, 'pending')}
+                        onClick={() => handleUpdateStatus(o.id, 'PENDING')}
                         style={actionBtnStyle}
                       >
                         Accept Order
                       </button>
                     )}
-                    {o.status === 'preparing' && (
+                    {o.status === 'PREPARING' && (
                       <button 
-                        onClick={() => handleUpdateStatus(o.id, 'preparing')}
+                        onClick={() => handleUpdateStatus(o.id, 'PREPARING')}
                         style={{ ...actionBtnStyle, backgroundColor: 'var(--status-ready)' }}
                       >
                         Ready for Pickup
                       </button>
                     )}
-                    {o.status === 'ready' && (
+                    {o.status === 'READY' && (
                       <span style={waitingLabelStyle}>Awaiting Driver Claim</span>
                     )}
-                    {o.status === 'in_transit' && (
+                    {o.status === 'IN_TRANSIT' && (
                       <span style={transitLabelStyle}>On Transit with Driver</span>
                     )}
                   </div>
@@ -169,8 +203,8 @@ export default function FarmerDashboard() {
                 <div key={p.id} style={alertCardStyle} className="premium-card">
                   <div style={alertContentStyle}>
                     <div>
-                      <strong style={alertProdNameStyle}>{p.name}</strong>
-                      <p style={alertStatusStyle}>Only <strong style={{ color: 'var(--status-cancelled)' }}>{p.stock} {p.unit}</strong> left in stock</p>
+                      <strong style={alertProdNameStyle}>{p.title}</strong>
+                      <p style={alertStatusStyle}>Only <strong style={{ color: 'var(--status-cancelled)' }}>{p.stock_quantity} {p.unit}</strong> left in stock</p>
                     </div>
                     {refillStockId === p.id ? (
                       <div style={refillBoxStyle}>
@@ -296,8 +330,6 @@ const layoutStyle = {
   gridTemplateColumns: '1fr',
   gap: '24px'
 };
-
-// Can be split on desktops to 1.6fr 1fr
 
 const ordersSectionStyle = {
   display: 'flex',

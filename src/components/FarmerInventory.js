@@ -1,10 +1,14 @@
 "use client";
 
-import React, { useState } from 'react';
-import { useApp } from '@/lib/AppContext';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { getMerchantData, updateProductStock, createProduct } from "@/lib/actions/data";
 
 export default function FarmerInventory() {
-  const { products, addNewProduct, updateProductStock } = useApp();
+  const router = useRouter();
+  const [products, setProducts] = useState([]);
+  const [merchant, setMerchant] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editStockId, setEditStockId] = useState('');
   const [newStockVal, setNewStockVal] = useState('');
@@ -19,8 +23,22 @@ export default function FarmerInventory() {
   const [isSeasonal, setIsSeasonal] = useState(false);
   const [imageUrl, setImageUrl] = useState('https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&auto=format&fit=crop&q=60');
 
-  // Filter products for this farmer (Abdullahi)
-  const farmProducts = products.filter(p => p.vendorId === 'user-abdullahi');
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  async function loadData() {
+    setLoading(true);
+    try {
+      const data = await getMerchantData();
+      setMerchant(data.merchant);
+      setProducts(data.products || []);
+    } catch (err) {
+      console.error('Failed to load merchant data:', err);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const presetImages = [
     { name: 'Vegetables Mix', url: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&auto=format&fit=crop&q=60' },
@@ -31,36 +49,53 @@ export default function FarmerInventory() {
     { name: 'Spinach / Greens', url: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=400&auto=format&fit=crop&q=60' }
   ];
 
-  const handleAddProductSubmit = (e) => {
+  const handleAddProductSubmit = async (e) => {
     e.preventDefault();
-    if (!name || !price || !stock) return;
+    if (!name || !price || !stock || !merchant?.id) return;
 
-    addNewProduct({
-      name,
-      description,
-      price: parseFloat(price),
-      unit,
-      stock: parseInt(stock),
-      category,
-      isSeasonal,
-      imageUrl
-    });
+    try {
+      await createProduct({
+        merchant_id: merchant.id,
+        title: name,
+        description,
+        price: parseFloat(price),
+        unit,
+        stock_quantity: parseInt(stock),
+        category,
+        image_url: imageUrl,
+        is_seasonal: isSeasonal
+      });
 
-    // Reset Form
-    setName('');
-    setDescription('');
-    setPrice('');
-    setUnit('kg');
-    setStock('');
-    setCategory('Vegetables');
-    setIsSeasonal(false);
-    setShowAddForm(false);
+      // Reset Form
+      setName('');
+      setDescription('');
+      setPrice('');
+      setUnit('kg');
+      setStock('');
+      setCategory('Vegetables');
+      setIsSeasonal(false);
+      setShowAddForm(false);
+      loadData();
+    } catch (err) {
+      console.error('Failed to create product:', err);
+    }
   };
 
-  const handleSaveStock = (productId) => {
-    updateProductStock(productId, newStockVal);
+  const handleSaveStock = async (productId) => {
+    await updateProductStock(productId, parseInt(newStockVal));
     setEditStockId('');
+    loadData();
   };
+
+  if (loading) {
+    return (
+      <div style={containerStyle}>
+        <div style={emptyCardStyle} className="premium-card">
+          <p style={emptyTextStyle}>Loading inventory...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={containerStyle}>
@@ -186,19 +221,19 @@ export default function FarmerInventory() {
 
       {/* Inventory List */}
       <div style={inventoryListStyle}>
-        {farmProducts.map(p => (
+        {products.map(p => (
           <div key={p.id} style={itemCardStyle} className="premium-card">
-            <img src={p.imageUrl} alt={p.name} style={itemImgStyle} />
+            <img src={p.image_url} alt={p.title} style={itemImgStyle} />
             <div style={itemDetailsStyle}>
-              <h4 style={itemNameStyle}>{p.name}</h4>
-              <span style={itemCategoryStyle}>{p.category} {p.isSeasonal && '• Seasonal'}</span>
-              <strong style={itemPriceStyle}>₦{p.price.toLocaleString()} / {p.unit}</strong>
+              <h4 style={itemNameStyle}>{p.title}</h4>
+              <span style={itemCategoryStyle}>{p.category} {p.is_seasonal && '• Seasonal'}</span>
+              <strong style={itemPriceStyle}>₦{(p.price || 0).toLocaleString()} / {p.unit}</strong>
             </div>
 
             <div style={itemActionsStyle}>
               <div style={stockIndicatorStyle}>
                 <span>Current Stock:</span>
-                <strong>{p.stock} {p.unit}</strong>
+                <strong>{p.stock_quantity} {p.unit}</strong>
               </div>
 
               {editStockId === p.id ? (
@@ -213,7 +248,7 @@ export default function FarmerInventory() {
                 </div>
               ) : (
                 <button 
-                  onClick={() => { setEditStockId(p.id); setNewStockVal(p.stock); }}
+                  onClick={() => { setEditStockId(p.id); setNewStockVal(p.stock_quantity); }}
                   style={adjustBtnStyle}
                 >
                   Adjust Stock
@@ -490,4 +525,16 @@ const saveBtnStyle = {
   fontWeight: '600',
   cursor: 'pointer',
   border: 'none'
+};
+
+const emptyCardStyle = {
+  padding: '30px 16px',
+  backgroundColor: 'white',
+  textAlign: 'center'
+};
+
+const emptyTextStyle = {
+  fontSize: '13px',
+  color: 'var(--muted)',
+  fontStyle: 'italic'
 };

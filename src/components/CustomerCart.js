@@ -1,55 +1,89 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
+import { validateCart } from '@/lib/actions/cart';
+import { initiatePayment } from '@/lib/actions/payment';
 
 export default function CustomerCart() {
-  const { cart, updateCartQuantity, removeFromCart, placeOrder, setActiveTab } = useApp();
-  const [deliverySlot, setDeliverySlot] = useState('morning_9_12');
+  const { cart, updateCartQuantity, removeFromCart, user, profile } = useApp();
+  const router = useRouter();
   const [address, setAddress] = useState('Plot 104, Wuse II, Abuja, Nigeria');
-  const [checkoutSuccess, setCheckoutSuccess] = useState(false);
-  const [placedOrderId, setPlacedOrderId] = useState('');
+  const [promoCode, setPromoCode] = useState('');
+  const [promoInput, setPromoInput] = useState('');
+  const [pricing, setPricing] = useState({ subtotal: 0, delivery_fee: 0, platform_fee: 0, promotion_discount: 0, total: 0, promotion_applied: null });
+  const [validating, setValidating] = useState(false);
+  const [promoError, setPromoError] = useState('');
+  const [promoSuccess, setPromoSuccess] = useState('');
+  const [checkoutError, setCheckoutError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const deliveryFee = cart.length > 0 ? 500 : 0;
-  const serviceFee = cart.length > 0 ? 200 : 0;
-  const subtotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
-  const total = subtotal + deliveryFee + serviceFee;
+  const runValidation = useCallback(async (code) => {
+    if (cart.length === 0) {
+      setPricing({ subtotal: 0, delivery_fee: 0, platform_fee: 0, promotion_discount: 0, total: 0, promotion_applied: null });
+      return;
+    }
+    setValidating(true);
+    const items = cart.map(i => ({ product_id: i.product.id, quantity: i.quantity }));
+    const result = await validateCart(items, code || null, address);
+    setValidating(false);
+    if (result.error) {
+      setPricing(prev => ({ ...prev, subtotal: cart.reduce((s, i) => s + i.product.price * i.quantity, 0), total: cart.reduce((s, i) => s + i.product.price * i.quantity, 0) }));
+    } else {
+      setPricing(result);
+    }
+  }, [cart, address]);
 
-  const handleCheckout = () => {
-    if (cart.length === 0) return;
-    const orderId = placeOrder(deliverySlot, address);
-    if (orderId) {
-      setPlacedOrderId(orderId);
-      setCheckoutSuccess(true);
+  useEffect(() => {
+    runValidation(promoCode);
+  }, [cart, address, promoCode, runValidation]);
+
+  const handleApplyPromo = async () => {
+    if (!promoInput.trim()) return;
+    setPromoError('');
+    setPromoSuccess('');
+    const items = cart.map(i => ({ product_id: i.product.id, quantity: i.quantity }));
+    const result = await validateCart(items, promoInput.trim(), address);
+    if (result.error) {
+      setPromoError(result.error);
+    } else if (result.promotion_applied) {
+      setPromoCode(promoInput.trim());
+      setPromoSuccess(`Promo "${result.promotion_applied}" applied!`);
+    } else {
+      setPromoError('No promotion found for this code.');
     }
   };
 
-  const handleViewOrder = () => {
-    setActiveTab('orders');
+  const handleRemovePromo = () => {
+    setPromoCode('');
+    setPromoInput('');
+    setPromoError('');
+    setPromoSuccess('');
   };
 
-  if (checkoutSuccess) {
-    return (
-      <div style={successContainerStyle}>
-        <div style={successCardStyle} className="premium-card">
-          <div style={successBadgeStyle}>✓</div>
-          <h2 style={successTitleStyle}>Order Placed Successfully!</h2>
-          <p style={successDescStyle}>Your order <strong>{placedOrderId}</strong> has been sent to the farmer. They are preparing your fresh harvests now.</p>
-          <div style={successDetailsStyle}>
-            <div style={successRowStyle}>
-              <span>Estimated Delivery:</span>
-              <strong>Today, {deliverySlot === 'morning_9_12' ? '9:00 AM - 12:00 PM' : deliverySlot === 'afternoon_14_17' ? '2:00 PM - 5:00 PM' : '6:00 PM - 8:00 PM'}</strong>
-            </div>
-            <div style={successRowStyle}>
-              <span>Address:</span>
-              <strong>{address}</strong>
-            </div>
-          </div>
-          <button onClick={handleViewOrder} style={viewOrderBtnStyle}>Track Order Live</button>
-        </div>
-      </div>
-    );
-  }
+  const handleCheckout = async () => {
+    if (cart.length === 0 || loading) return;
+    setCheckoutError('');
+    setLoading(true);
+
+    const cartItems = cart.map(i => ({ product_id: i.product.id, quantity: i.quantity }));
+    const result = await initiatePayment({
+      cartItems,
+      promoCode: promoCode || null,
+      deliveryAddress: address,
+      customerEmail: user?.email || profile?.email || '',
+      customerName: profile?.full_name || user?.email?.split('@')[0] || 'Customer',
+      customerPhone: profile?.phone || '',
+    });
+
+    setLoading(false);
+    if (result.error) {
+      setCheckoutError(result.error);
+    } else if (result.checkoutUrl) {
+      window.location.href = result.checkoutUrl;
+    }
+  };
 
   return (
     <div style={containerStyle}>
@@ -63,7 +97,7 @@ export default function CustomerCart() {
             <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
           </svg>
           <p style={emptyTextStyle}>Your cart is empty.</p>
-          <button onClick={() => setActiveTab('home')} style={shopBtnStyle}>Browse Products</button>
+          <button onClick={() => router.push('/')} style={shopBtnStyle}>Browse Products</button>
         </div>
       ) : (
         <div style={layoutStyle}>
@@ -73,10 +107,10 @@ export default function CustomerCart() {
             <div style={itemsListStyle}>
               {cart.map((item) => (
                 <div key={item.product.id} style={cartItemCardStyle} className="premium-card">
-                  <img src={item.product.imageUrl} alt={item.product.name} style={itemImgStyle} />
+                  <img src={item.product.image_url || item.product.imageUrl} alt={item.product.title || item.product.name} style={itemImgStyle} />
                   <div style={itemDetailsStyle}>
-                    <span style={itemVendorStyle}>{item.product.vendorName}</span>
-                    <h4 style={itemNameStyle}>{item.product.name}</h4>
+                    <span style={itemVendorStyle}>{item.product.vendor_name || item.product.vendorName}</span>
+                    <h4 style={itemNameStyle}>{item.product.title || item.product.name}</h4>
                     <span style={itemPriceStyle}>₦{item.product.price.toLocaleString()} / {item.product.unit}</span>
                   </div>
                   <div style={itemActionsStyle}>
@@ -93,32 +127,9 @@ export default function CustomerCart() {
               ))}
             </div>
 
-            {/* Delivery Schedule Options */}
-            <h3 style={sectionHeaderStyle}>Choose Delivery Time</h3>
-            <div style={slotsWrapperStyle}>
-              <button 
-                onClick={() => setDeliverySlot('morning_9_12')}
-                style={{ ...slotBtnStyle, ...(deliverySlot === 'morning_9_12' ? activeSlotBtnStyle : {}) }}
-              >
-                🌅 Morning (9am - 12pm)
-              </button>
-              <button 
-                onClick={() => setDeliverySlot('afternoon_14_17')}
-                style={{ ...slotBtnStyle, ...(deliverySlot === 'afternoon_14_17' ? activeSlotBtnStyle : {}) }}
-              >
-                ☀️ Afternoon (2pm - 5pm)
-              </button>
-              <button 
-                onClick={() => setDeliverySlot('evening_18_20')}
-                style={{ ...slotBtnStyle, ...(deliverySlot === 'evening_18_20' ? activeSlotBtnStyle : {}) }}
-              >
-                🌆 Evening (6pm - 8pm)
-              </button>
-            </div>
-
             {/* Address */}
             <h3 style={sectionHeaderStyle}>Delivery Address</h3>
-            <textarea 
+            <textarea
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               style={addressInputStyle}
@@ -131,36 +142,72 @@ export default function CustomerCart() {
             <h3 style={summaryHeaderStyle}>Checkout Summary</h3>
             <div style={summaryRowStyle}>
               <span>Subtotal</span>
-              <span>₦{subtotal.toLocaleString()}</span>
+              <span>₦{pricing.subtotal.toLocaleString()}</span>
             </div>
             <div style={summaryRowStyle}>
               <span>Delivery Fee</span>
-              <span>₦{deliveryFee.toLocaleString()}</span>
+              <span>{validating ? '...' : `₦${pricing.delivery_fee.toLocaleString()}`}</span>
             </div>
             <div style={summaryRowStyle}>
-              <span>Service Fee</span>
-              <span>₦{serviceFee.toLocaleString()}</span>
+              <span>Platform Fee</span>
+              <span>{validating ? '...' : `₦${pricing.platform_fee.toLocaleString()}`}</span>
             </div>
+            {pricing.promotion_discount > 0 && (
+              <div style={{ ...summaryRowStyle, color: 'var(--accent)' }}>
+                <span>Promo Discount</span>
+                <span>-₦{pricing.promotion_discount.toLocaleString()}</span>
+              </div>
+            )}
+
+            {/* Promo Code */}
+            <div style={promoContainerStyle}>
+              {promoCode ? (
+                <div style={promoAppliedStyle}>
+                  <span style={promoTagStyle}>🏷 {promoCode}</span>
+                  <button onClick={handleRemovePromo} style={promoRemoveBtnStyle}>✕</button>
+                </div>
+              ) : (
+                <div style={promoInputWrapperStyle}>
+                  <input
+                    value={promoInput}
+                    onChange={(e) => setPromoInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleApplyPromo()}
+                    style={promoInputStyle}
+                    placeholder="Enter promo code"
+                  />
+                  <button onClick={handleApplyPromo} style={promoApplyBtnStyle} disabled={validating || !promoInput.trim()}>
+                    Apply
+                  </button>
+                </div>
+              )}
+              {promoError && <span style={promoErrorStyle}>{promoError}</span>}
+              {promoSuccess && <span style={promoSuccessStyle}>{promoSuccess}</span>}
+            </div>
+
             <hr style={dividerStyle} />
             <div style={totalRowStyle}>
               <span>Total</span>
-              <span>₦{total.toLocaleString()}</span>
+              <span>{validating ? '...' : `₦${pricing.total.toLocaleString()}`}</span>
             </div>
 
-            {/* Mock Secure Payment Info */}
+            {checkoutError && (
+              <p style={{ fontSize: '12px', color: 'var(--status-cancelled)', margin: 0 }}>{checkoutError}</p>
+            )}
+
+            {/* Secure Payment Info */}
             <div style={paymentCardStyle}>
               <div style={paymentHeaderStyle}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="2" y="5" width="20" height="14" rx="2" ry="2"></rect>
                   <line x1="2" y1="10" x2="22" y2="10"></line>
                 </svg>
-                <strong>Secure Payment via Paystack</strong>
+                <strong>Secure Payment via Monnify</strong>
               </div>
               <p style={paymentDescStyle}>Securely held in escrow. Payout occurs only after successful delivery verification.</p>
             </div>
 
-            <button onClick={handleCheckout} style={checkoutBtnStyle}>
-              Confirm & Pay ₦{total.toLocaleString()}
+            <button onClick={handleCheckout} style={{ ...checkoutBtnStyle, opacity: loading || validating ? 0.6 : 1 }} disabled={loading || validating}>
+              {loading ? 'Processing...' : `Confirm & Pay ₦${pricing.total.toLocaleString()}`}
             </button>
           </div>
         </div>
@@ -217,10 +264,6 @@ const layoutStyle = {
   gap: '24px',
   alignItems: 'flex-start'
 };
-
-// When screen is wider, change layoutStyle to:
-// '@media (min-width: 768px)': { gridTemplateColumns: '1.6fr 1fr' }
-// Next.js CSS classes or responsive inline styling handles this in unified pages, we'll lay them out logically.
 
 const itemsSectionStyle = {
   display: 'flex',
@@ -330,32 +373,6 @@ const removeBtnStyle = {
   border: 'none'
 };
 
-const slotsWrapperStyle = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px'
-};
-
-const slotBtnStyle = {
-  padding: '12px 16px',
-  borderRadius: 'var(--radius-sm)',
-  backgroundColor: 'white',
-  border: '1px solid var(--border)',
-  color: 'var(--foreground)',
-  fontWeight: '600',
-  fontSize: '13px',
-  textAlign: 'left',
-  cursor: 'pointer',
-  transition: 'all 0.2s'
-};
-
-const activeSlotBtnStyle = {
-  backgroundColor: 'var(--primary-light)',
-  borderColor: 'var(--primary)',
-  color: 'var(--primary)',
-  boxShadow: 'inset 0 0 0 1px var(--primary)'
-};
-
 const addressInputStyle = {
   width: '100%',
   height: '70px',
@@ -405,6 +422,75 @@ const totalRowStyle = {
   color: 'var(--foreground)'
 };
 
+const promoContainerStyle = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '4px'
+};
+
+const promoInputWrapperStyle = {
+  display: 'flex',
+  gap: '6px'
+};
+
+const promoInputStyle = {
+  flex: 1,
+  padding: '8px 12px',
+  borderRadius: '12px',
+  border: '1px solid var(--border)',
+  fontSize: '12px',
+  backgroundColor: 'var(--background)',
+  color: 'var(--foreground)'
+};
+
+const promoApplyBtnStyle = {
+  padding: '8px 14px',
+  borderRadius: '12px',
+  backgroundColor: 'var(--primary)',
+  color: 'white',
+  fontWeight: '700',
+  fontSize: '12px',
+  cursor: 'pointer',
+  border: 'none'
+};
+
+const promoAppliedStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  padding: '6px 10px',
+  borderRadius: '12px',
+  backgroundColor: 'var(--primary-light)',
+  border: '1px solid var(--primary)'
+};
+
+const promoTagStyle = {
+  fontSize: '12px',
+  fontWeight: '700',
+  color: 'var(--primary)'
+};
+
+const promoRemoveBtnStyle = {
+  background: 'none',
+  border: 'none',
+  color: 'var(--status-cancelled)',
+  fontWeight: '700',
+  cursor: 'pointer',
+  fontSize: '12px'
+};
+
+const promoErrorStyle = {
+  fontSize: '11px',
+  color: 'var(--status-cancelled)',
+  fontWeight: '600'
+};
+
+const promoSuccessStyle = {
+  fontSize: '11px',
+  color: 'var(--accent)',
+  fontWeight: '600'
+};
+
 const paymentCardStyle = {
   backgroundColor: 'var(--primary-light)',
   padding: '12px',
@@ -441,87 +527,4 @@ const checkoutBtnStyle = {
   boxShadow: 'var(--shadow-sm)',
   textAlign: 'center',
   marginTop: '10px'
-};
-
-// Success state styling
-const successContainerStyle = {
-  padding: '120px 16px 80px 16px',
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  minHeight: '80vh',
-  animation: 'scaleIn 0.3s ease-out'
-};
-
-const successCardStyle = {
-  backgroundColor: 'white',
-  maxWidth: '450px',
-  width: '100%',
-  padding: '40px 24px',
-  textAlign: 'center',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center'
-};
-
-const successBadgeStyle = {
-  width: '56px',
-  height: '56px',
-  borderRadius: '50%',
-  backgroundColor: 'var(--accent)',
-  color: 'white',
-  fontSize: '28px',
-  fontWeight: 'bold',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  marginBottom: '20px',
-  boxShadow: '0 8px 20px rgba(0, 100, 48, 0.2)'
-};
-
-const successTitleStyle = {
-  fontSize: '20px',
-  fontWeight: '800',
-  color: 'var(--foreground)',
-  marginBottom: '8px'
-};
-
-const successDescStyle = {
-  fontSize: '13px',
-  color: 'var(--muted)',
-  lineHeight: '1.4',
-  marginBottom: '24px'
-};
-
-const successDetailsStyle = {
-  width: '100%',
-  backgroundColor: 'var(--background)',
-  borderRadius: 'var(--radius-sm)',
-  padding: '16px',
-  marginBottom: '24px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-  textAlign: 'left'
-};
-
-const successRowStyle = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
-  fontSize: '12px',
-  color: 'var(--muted)'
-};
-
-const viewOrderBtnStyle = {
-  backgroundColor: 'var(--primary)',
-  color: 'white',
-  padding: '12px 24px',
-  borderRadius: '24px',
-  fontWeight: '800',
-  fontSize: '13px',
-  cursor: 'pointer',
-  border: 'none',
-  width: '100%',
-  boxShadow: 'var(--shadow-sm)'
 };

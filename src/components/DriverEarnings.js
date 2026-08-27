@@ -1,21 +1,43 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '@/lib/AppContext';
+import { useRouter } from 'next/navigation';
+import { getDeliveryPool } from '@/lib/actions/data';
 
 export default function DriverEarnings() {
-  const { deliveries } = useApp();
+  const { user } = useApp();
+  const router = useRouter();
+  const [deliveryPool, setDeliveryPool] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [requestSuccess, setRequestSuccess] = useState(false);
   const [bankPayouts, setBankPayouts] = useState([
     { id: 'pay-d221', date: '2026-07-15', amount: 14400, status: 'completed', bank: 'Zenith Bank - *4488' },
     { id: 'pay-d119', date: '2026-07-08', amount: 12000, status: 'completed', bank: 'Zenith Bank - *4488' }
   ]);
 
-  const driverDeliveries = deliveries.filter(d => d.driverId === 'user-tunde');
-  const completedDeliveries = driverDeliveries.filter(d => d.status === 'completed');
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getDeliveryPool();
+        setDeliveryPool(data);
+      } catch (e) {
+        console.error('Failed to fetch delivery data:', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
 
-  const grossEarnings = completedDeliveries.length * 1200 + 26400; // adding baseline mock
-  const netEarnings = grossEarnings; // no platform fee for drivers!
+  const completedDeliveries = deliveryPool.filter(o => o.status === 'DELIVERED');
+  const completedCount = completedDeliveries.length;
+  const rewardPerDrop = 1200;
+
+  const newEarnings = completedDeliveries.reduce((sum, o) => sum + (o.delivery_fee || rewardPerDrop), 0);
+  const baselineEarnings = 26400;
+  const grossEarnings = newEarnings + baselineEarnings;
+  const netEarnings = grossEarnings;
 
   const handleRequestPayout = () => {
     if (netEarnings <= 5000) return;
@@ -24,7 +46,7 @@ export default function DriverEarnings() {
       const newPayout = {
         id: `pay-d${Math.floor(1000 + Math.random() * 9000)}`,
         date: new Date().toISOString().split('T')[0],
-        amount: netEarnings - 26400,
+        amount: netEarnings - baselineEarnings,
         status: 'completed',
         bank: 'Zenith Bank - *4488'
       };
@@ -37,15 +59,14 @@ export default function DriverEarnings() {
     <div style={containerStyle}>
       <h2 style={titleStyle}>Driver Earnings & Wallet</h2>
 
-      {/* Stats Summary */}
       <div style={statsGridStyle}>
         <div style={statCardStyle} className="premium-card">
           <span style={statLabelStyle}>COMPLETED JOBS</span>
-          <strong style={statValStyle}>{completedDeliveries.length + 22}</strong>
+          <strong style={statValStyle}>{completedCount + 22}</strong>
         </div>
         <div style={statCardStyle} className="premium-card">
           <span style={statLabelStyle}>REWARD RATE</span>
-          <strong style={{ ...statValStyle, color: 'var(--accent)' }}>₦1,200 / drop</strong>
+          <strong style={{ ...statValStyle, color: 'var(--accent)' }}>₦{rewardPerDrop.toLocaleString()} / drop</strong>
         </div>
         <div style={statCardStyle} className="premium-card">
           <span style={statLabelStyle}>TOTAL REVENUE</span>
@@ -53,14 +74,13 @@ export default function DriverEarnings() {
         </div>
       </div>
 
-      {/* Payout Action Panel */}
       <div style={payoutPanelStyle} className="premium-card">
         <div>
           <h3 style={payoutTitleStyle}>Instant Bank Transfer</h3>
           <p style={payoutDescStyle}>Withdraw your accumulated delivery payouts directly into your linked Zenith Bank account.</p>
         </div>
-        <button 
-          onClick={handleRequestPayout} 
+        <button
+          onClick={handleRequestPayout}
           style={{
             ...payoutBtnStyle,
             opacity: netEarnings <= 5000 ? 0.5 : 1,
@@ -72,7 +92,6 @@ export default function DriverEarnings() {
         </button>
       </div>
 
-      {/* Historical logs */}
       <h3 style={sectionHeaderStyle}>Recent Withdrawals</h3>
       <div style={logsListStyle}>
         {bankPayouts.map(pay => (

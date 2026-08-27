@@ -1,28 +1,56 @@
 "use client";
 
-import React, { useState } from 'react';
-import { useApp } from '@/lib/AppContext';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { getMerchantData, updateOrderStatus } from "@/lib/actions/data";
 
 export default function FarmerOrders() {
-  const { orders, updateOrderStatus } = useApp();
-  const [filter, setFilter] = useState('all');
+  const router = useRouter();
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('ALL');
 
-  const farmerOrders = orders.filter(o => o.vendorId === 'user-abdullahi');
+  useEffect(() => {
+    loadData();
+  }, []);
 
-  const filteredOrders = farmerOrders.filter(o => {
-    if (filter === 'all') return true;
-    if (filter === 'active') return o.status !== 'delivered' && o.status !== 'cancelled';
-    if (filter === 'completed') return o.status === 'delivered';
+  async function loadData() {
+    setLoading(true);
+    try {
+      const data = await getMerchantData();
+      setOrders(data.orders || []);
+    } catch (err) {
+      console.error('Failed to load orders:', err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const filteredOrders = orders.filter(o => {
+    if (filter === 'ALL') return true;
+    if (filter === 'ACTIVE') return o.status !== 'DELIVERED' && o.status !== 'CANCELLED';
+    if (filter === 'COMPLETED') return o.status === 'DELIVERED';
     return o.status === filter;
   });
 
-  const handleUpdateStatus = (orderId, currentStatus) => {
-    if (currentStatus === 'pending') {
-      updateOrderStatus(orderId, 'preparing');
-    } else if (currentStatus === 'preparing') {
-      updateOrderStatus(orderId, 'ready');
+  const handleUpdateStatus = async (orderId, currentStatus) => {
+    if (currentStatus === 'PENDING') {
+      await updateOrderStatus(orderId, 'PREPARING');
+    } else if (currentStatus === 'PREPARING') {
+      await updateOrderStatus(orderId, 'READY');
     }
+    loadData();
   };
+
+  if (loading) {
+    return (
+      <div style={containerStyle}>
+        <div style={emptyCardStyle} className="premium-card">
+          <p style={emptyTextStyle}>Loading orders...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={containerStyle}>
@@ -30,7 +58,7 @@ export default function FarmerOrders() {
 
       {/* Filter Tabs */}
       <div style={filterRowStyle}>
-        {['all', 'active', 'pending', 'preparing', 'ready', 'completed'].map(f => (
+        {['ALL', 'ACTIVE', 'PENDING', 'PREPARING', 'READY', 'COMPLETED'].map(f => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -39,7 +67,7 @@ export default function FarmerOrders() {
               ...(filter === f ? activeFilterBtnStyle : {})
             }}
           >
-            {f.toUpperCase()}
+            {f}
           </button>
         ))}
       </div>
@@ -54,32 +82,34 @@ export default function FarmerOrders() {
             <div key={o.id} style={orderCardStyle} className="premium-card">
               <div style={orderHeaderStyle}>
                 <div>
-                  <strong>Order #{o.id.split('-')[1]}</strong>
-                  <span style={orderTimeStyle}>{new Date(o.createdAt).toLocaleDateString()} {new Date(o.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                  <strong>Order #{o.id.slice(0, 8)}</strong>
+                  <span style={orderTimeStyle}>{new Date(o.created_at).toLocaleDateString()} {new Date(o.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                 </div>
-                <span style={{ ...statusBadgeStyle, backgroundColor: `var(--status-${o.status})` }}>{o.status.toUpperCase()}</span>
+                <span style={{ ...statusBadgeStyle, backgroundColor: `var(--status-${o.status.toLowerCase()})` }}>{o.status}</span>
               </div>
 
               <div style={orderBodyStyle}>
                 <div style={customerInfoStyle}>
                   <span>Customer:</span>
-                  <strong>{o.consumerName}</strong>
+                  <strong>{o.user_id?.slice(0, 8) || 'N/A'}</strong>
                 </div>
                 <div style={customerInfoStyle}>
                   <span>Delivery Address:</span>
-                  <strong>{o.deliveryAddress}</strong>
+                  <strong>{o.delivery_address || 'N/A'}</strong>
                 </div>
-                <div style={customerInfoStyle}>
-                  <span>Delivery Slot:</span>
-                  <strong>{o.deliverySlot.replace('_', ' ').toUpperCase()}</strong>
-                </div>
+                {o.notes && (
+                  <div style={customerInfoStyle}>
+                    <span>Notes:</span>
+                    <strong>{o.notes}</strong>
+                  </div>
+                )}
               </div>
 
               <div style={itemsListStyle}>
-                {o.items.map((it, idx) => (
+                {o.order_items?.map((it, idx) => (
                   <div key={idx} style={itemRowStyle}>
-                    <span>{it.productName}</span>
-                    <strong>x{it.quantity} (₦{it.priceAtPurchase.toLocaleString()}/u)</strong>
+                    <span>{it.products?.title || 'Product'}</span>
+                    <strong>x{it.quantity} (₦{(it.unit_price || 0).toLocaleString()}/u)</strong>
                   </div>
                 ))}
               </div>
@@ -87,22 +117,22 @@ export default function FarmerOrders() {
               <div style={orderFooterStyle}>
                 <div style={totalStyle}>
                   <span>Total Amount</span>
-                  <strong>₦{o.totalPrice.toLocaleString()}</strong>
+                  <strong>₦{(o.total_amount || 0).toLocaleString()}</strong>
                 </div>
 
-                {o.status === 'pending' && (
-                  <button onClick={() => handleUpdateStatus(o.id, 'pending')} style={actionBtnStyle}>
+                {o.status === 'PENDING' && (
+                  <button onClick={() => handleUpdateStatus(o.id, 'PENDING')} style={actionBtnStyle}>
                     Accept Order
                   </button>
                 )}
-                {o.status === 'preparing' && (
-                  <button onClick={() => handleUpdateStatus(o.id, 'preparing')} style={{ ...actionBtnStyle, backgroundColor: 'var(--status-ready)' }}>
+                {o.status === 'PREPARING' && (
+                  <button onClick={() => handleUpdateStatus(o.id, 'PREPARING')} style={{ ...actionBtnStyle, backgroundColor: 'var(--status-ready)' }}>
                     Mark Ready for Pickup
                   </button>
                 )}
-                {o.status === 'ready' && <span style={statusLabelStyle}>Awaiting Driver Claim</span>}
-                {o.status === 'in_transit' && <span style={{ ...statusLabelStyle, color: 'var(--status-transit)' }}>In Transit</span>}
-                {o.status === 'delivered' && <span style={{ ...statusLabelStyle, color: 'var(--status-delivered)' }}>Delivered & Paid</span>}
+                {o.status === 'READY' && <span style={statusLabelStyle}>Awaiting Driver Claim</span>}
+                {o.status === 'IN_TRANSIT' && <span style={{ ...statusLabelStyle, color: 'var(--status-transit)' }}>In Transit</span>}
+                {o.status === 'DELIVERED' && <span style={{ ...statusLabelStyle, color: 'var(--status-delivered)' }}>Delivered & Paid</span>}
               </div>
             </div>
           ))}
@@ -247,12 +277,6 @@ const orderFooterStyle = {
 const totalStyle = {
   display: 'flex',
   flexDirection: 'column'
-};
-
-const orderPriceStyle = {
-  fontSize: '16px',
-  color: 'var(--primary)',
-  fontWeight: '800'
 };
 
 const actionBtnStyle = {

@@ -1,56 +1,87 @@
 "use client";
 
-import React, { useState } from 'react';
-import { useApp } from '@/lib/AppContext';
+import React, { useState } from "react";
+import { useApp } from "@/lib/AppContext";
+import { useRouter, usePathname } from "next/navigation";
+import { logoutAction } from "@/lib/actions/auth";
 
 export default function Header() {
-  const { currentUser, activeRole, notifications, markAllNotificationsRead } = useApp();
+  const { user, profile, notifications, markAllNotificationsRead, theme, toggleTheme, cart } = useApp();
+  const router = useRouter();
+  const pathname = usePathname();
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const getRoleLabel = () => {
-    switch (activeRole) {
-      case 'customer': return 'Consumer Account';
-      case 'farmer': return 'Verified Farmer';
-      case 'driver': return 'Logistics Partner';
-      default: return '';
-    }
-  };
+  const roleLabel = profile?.role === "farmer" ? "Verified Farmer" : profile?.role === "driver" ? "Logistics Partner" : "Customer";
 
   const handleToggleNotifications = () => {
     setShowNotifications(!showNotifications);
-    if (!showNotifications && unreadCount > 0) {
-      markAllNotificationsRead();
+    if (!showNotifications && unreadCount > 0) markAllNotificationsRead();
+  };
+
+  const NavIcon = ({ href, badge, children }) => {
+    const isActive = pathname === href || pathname.startsWith(href + "/");
+    return (
+      <button onClick={() => router.push(href)} className={`header-nav-icon${isActive ? " active" : ""}`}>
+        {children}
+        {badge > 0 && <span style={cartBadgeStyle}>{badge}</span>}
+      </button>
+    );
+  };
+
+  const renderMobileNav = () => {
+    switch (profile?.role) {
+      case "customer":
+        return (
+          <>
+            <NavIcon href="/"><HomeIcon /></NavIcon>
+            <NavIcon href="/orders"><OrderIcon /></NavIcon>
+            <NavIcon href="/cart" badge={cartCount}><CartIcon /></NavIcon>
+          </>
+        );
+      case "farmer":
+        return (
+          <>
+            <NavIcon href="/dashboard"><DashIcon /></NavIcon>
+            <NavIcon href="/dashboard/products"><ProductIcon /></NavIcon>
+            <NavIcon href="/dashboard/orders"><OrderIcon /></NavIcon>
+            <NavIcon href="/dashboard/earnings"><MoneyIcon /></NavIcon>
+          </>
+        );
+      case "driver":
+        return (
+          <>
+            <NavIcon href="/driver"><DashIcon /></NavIcon>
+            <NavIcon href="/driver/earnings"><MoneyIcon /></NavIcon>
+          </>
+        );
+      default:
+        return null;
     }
   };
 
   return (
-    <header style={headerStyle} className="glass-panel">
-      {/* Brand Logo */}
+    <header className="app-header glass-panel">
       <div style={logoContainerStyle}>
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={leafIconStyle}>
-          <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z" fill="var(--primary)" />
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ transform: "rotate(-15deg)" }}>
+          <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2Z" fill="var(--primary)" />
           <path d="M12 3C8.5 7.5 7 10.5 7 13.5C7 16.54 9.46 19 12.5 19C15.54 19 18 16.54 18 13.5C18 10.5 16.5 7.5 12 3Z" fill="var(--accent)" opacity="0.85" />
         </svg>
-        <span style={logoTextStyle}>Agri<span style={{ color: 'var(--accent)' }}>Link</span></span>
+        <span style={logoTextStyle}>Agri<span style={{ color: "var(--accent)" }}>Link</span></span>
       </div>
 
-      {/* User Actions */}
       <div style={actionsStyle}>
-        {/* Notifications Bell */}
-        <div style={{ position: 'relative' }}>
-          <button onClick={handleToggleNotifications} style={bellButtonStyle}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
+        <div className="header-nav-icons">{renderMobileNav()}</div>
+
+        <div style={{ position: "relative" }}>
+          <button onClick={handleToggleNotifications} style={iconBtnStyle}>
+            <BellIcon />
             {unreadCount > 0 && <span style={badgeStyle}>{unreadCount}</span>}
           </button>
-
-          {/* Notifications Dropdown */}
           {showNotifications && (
-            <div style={dropdownStyle} className="premium-card animate-scale-in">
+            <div style={dropdownStyle} className="premium-card">
               <div style={dropdownHeaderStyle}>
                 <h4>Notifications</h4>
                 {unreadCount > 0 && <span style={unreadBadgeStyle}>{unreadCount} new</span>}
@@ -65,7 +96,7 @@ export default function Header() {
                       <div>
                         <h5 style={notifTitleStyle}>{notif.title}</h5>
                         <p style={notifMsgStyle}>{notif.message}</p>
-                        <span style={notifTimeStyle}>{new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span style={notifTimeStyle}>{new Date(notif.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                       </div>
                     </div>
                   ))
@@ -75,14 +106,15 @@ export default function Header() {
           )}
         </div>
 
-        {/* User Card */}
-        <div style={userCardStyle}>
-          <div style={avatarStyle}>
-            {currentUser.fullName.charAt(0)}
-          </div>
-          <div style={userInfoStyle}>
-            <h4 style={userNameStyle}>{currentUser.fullName}</h4>
-            <span style={userRoleStyle}>{getRoleLabel()}</span>
+        <button onClick={toggleTheme} className="theme-toggle" title="Toggle theme">
+          {theme === "light" ? <MoonIcon /> : <SunIcon />}
+        </button>
+
+        <div style={userCardStyle} className="header-user-card">
+          <div style={avatarStyle}>{profile?.full_name?.charAt(0) || "U"}</div>
+          <div style={userInfoStyle} className="header-user-info">
+            <h4 style={userNameStyle}>{profile?.full_name || "User"}</h4>
+            <span style={userRoleStyle}>{roleLabel}</span>
           </div>
         </div>
       </div>
@@ -90,196 +122,36 @@ export default function Header() {
   );
 }
 
-const headerStyle = {
-  position: 'fixed',
-  top: 0,
-  left: 0,
-  right: 0,
-  height: '70px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  padding: '0 24px',
-  zIndex: 9999,
-  boxShadow: '0 2px 10px rgba(0,60,20,0.03)'
-};
+// --- Icons ---
+const HomeIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>;
+const OrderIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>;
+const CartIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>;
+const DashIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>;
+const ProductIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>;
+const MoneyIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>;
+const BellIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>;
+const MoonIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>;
+const SunIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>;
 
-const logoContainerStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px'
-};
-
-const leafIconStyle = {
-  transform: 'rotate(-15deg)'
-};
-
-const logoTextStyle = {
-  fontSize: '22px',
-  fontWeight: '800',
-  color: 'var(--primary)',
-  letterSpacing: '-0.02em',
-  fontFamily: 'var(--font-outfit)'
-};
-
-const actionsStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '20px'
-};
-
-const bellButtonStyle = {
-  background: 'none',
-  border: 'none',
-  color: 'var(--foreground)',
-  cursor: 'pointer',
-  padding: '6px',
-  borderRadius: '50%',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  position: 'relative',
-  transition: 'all 0.2s',
-  backgroundColor: 'var(--primary-light)'
-};
-
-const badgeStyle = {
-  position: 'absolute',
-  top: '-2px',
-  right: '-2px',
-  backgroundColor: 'var(--status-cancelled)',
-  color: 'white',
-  borderRadius: '50%',
-  width: '18px',
-  height: '18px',
-  fontSize: '10px',
-  fontWeight: '700',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  border: '2px solid white'
-};
-
-const userCardStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '10px',
-  backgroundColor: 'white',
-  padding: '6px 14px 6px 6px',
-  borderRadius: '30px',
-  border: '1px solid var(--border)'
-};
-
-const avatarStyle = {
-  width: '36px',
-  height: '36px',
-  borderRadius: '50%',
-  backgroundColor: 'var(--accent)',
-  color: 'white',
-  fontSize: '16px',
-  fontWeight: '700',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  boxShadow: '0 2px 6px rgba(0, 100, 48, 0.15)'
-};
-
-const userInfoStyle = {
-  display: 'flex',
-  flexDirection: 'column'
-};
-
-const userNameStyle = {
-  fontSize: '13px',
-  fontWeight: '600',
-  color: 'var(--foreground)',
-  lineHeight: '1.2'
-};
-
-const userRoleStyle = {
-  fontSize: '10px',
-  color: 'var(--muted)',
-  fontWeight: '500'
-};
-
-const dropdownStyle = {
-  position: 'absolute',
-  top: '42px',
-  right: '0',
-  width: '320px',
-  backgroundColor: 'white',
-  borderRadius: '16px',
-  boxShadow: 'var(--shadow-lg)',
-  border: '1px solid var(--border)',
-  overflow: 'hidden',
-  animation: 'scaleIn 0.2s ease-out'
-};
-
-const dropdownHeaderStyle = {
-  padding: '12px 16px',
-  borderBottom: '1px solid var(--border)',
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  backgroundColor: 'var(--primary-light)'
-};
-
-const unreadBadgeStyle = {
-  fontSize: '10px',
-  backgroundColor: 'var(--primary)',
-  color: 'white',
-  padding: '2px 8px',
-  borderRadius: '10px',
-  fontWeight: '600'
-};
-
-const dropdownBodyStyle = {
-  maxHeight: '300px',
-  overflowY: 'auto',
-  padding: '8px 0'
-};
-
-const emptyNotifStyle = {
-  textAlign: 'center',
-  padding: '24px',
-  color: 'var(--muted)',
-  fontSize: '13px'
-};
-
-const notifItemStyle = {
-  padding: '12px 16px',
-  borderBottom: '1px solid hsl(149, 15%, 96%)',
-  display: 'flex',
-  gap: '12px',
-  alignItems: 'flex-start',
-  transition: 'background-color 0.2s'
-};
-
-const notifBulletStyle = {
-  width: '6px',
-  height: '6px',
-  borderRadius: '50%',
-  backgroundColor: 'var(--accent)',
-  marginTop: '7px',
-  flexShrink: 0
-};
-
-const notifTitleStyle = {
-  fontSize: '12px',
-  fontWeight: '700',
-  color: 'var(--foreground)',
-  marginBottom: '2px'
-};
-
-const notifMsgStyle = {
-  fontSize: '11px',
-  color: 'var(--muted)',
-  lineHeight: '1.4',
-  marginBottom: '4px'
-};
-
-const notifTimeStyle = {
-  fontSize: '9px',
-  color: 'var(--muted)',
-  fontWeight: '500'
-};
+// --- Styles ---
+const logoContainerStyle = { display: "flex", alignItems: "center", gap: "8px" };
+const logoTextStyle = { fontSize: "22px", fontWeight: "800", color: "var(--primary)", letterSpacing: "-0.02em" };
+const actionsStyle = { display: "flex", alignItems: "center", gap: "8px" };
+const iconBtnStyle = { cursor: "pointer", padding: "8px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", transition: "all 0.2s", backgroundColor: "var(--primary-light)", border: "1px solid var(--border)", color: "var(--foreground)" };
+const badgeStyle = { position: "absolute", top: "-2px", right: "-2px", backgroundColor: "var(--status-cancelled)", color: "white", borderRadius: "50%", width: "18px", height: "18px", fontSize: "10px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid white" };
+const cartBadgeStyle = { position: "absolute", top: "-2px", right: "-4px", backgroundColor: "var(--accent)", color: "white", borderRadius: "50%", width: "15px", height: "15px", fontSize: "9px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 4px rgba(0,100,48,0.2)" };
+const userCardStyle = { display: "flex", alignItems: "center", gap: "10px", padding: "6px 14px 6px 6px", borderRadius: "30px", border: "1px solid var(--border)", backgroundColor: "var(--card)" };
+const avatarStyle = { width: "36px", height: "36px", borderRadius: "50%", backgroundColor: "var(--accent)", color: "white", fontSize: "16px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,100,48,0.15)", flexShrink: 0 };
+const userInfoStyle = { display: "flex", flexDirection: "column" };
+const userNameStyle = { fontSize: "13px", fontWeight: "600", color: "var(--foreground)", lineHeight: "1.2" };
+const userRoleStyle = { fontSize: "10px", color: "var(--muted)", fontWeight: "500" };
+const dropdownStyle = { position: "absolute", top: "42px", right: "0", width: "320px", borderRadius: "16px", boxShadow: "var(--shadow-lg)", border: "1px solid var(--border)", overflow: "hidden", animation: "scaleIn 0.2s ease-out", backgroundColor: "var(--card)" };
+const dropdownHeaderStyle = { padding: "12px 16px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "var(--primary-light)" };
+const unreadBadgeStyle = { fontSize: "10px", backgroundColor: "var(--primary)", color: "white", padding: "2px 8px", borderRadius: "10px", fontWeight: "600" };
+const dropdownBodyStyle = { maxHeight: "300px", overflowY: "auto", padding: "8px 0" };
+const emptyNotifStyle = { textAlign: "center", padding: "24px", color: "var(--muted)", fontSize: "13px" };
+const notifItemStyle = { padding: "12px 16px", borderBottom: "1px solid var(--border)", display: "flex", gap: "12px", alignItems: "flex-start" };
+const notifBulletStyle = { width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "var(--accent)", marginTop: "7px", flexShrink: 0 };
+const notifTitleStyle = { fontSize: "12px", fontWeight: "700", color: "var(--foreground)", marginBottom: "2px" };
+const notifMsgStyle = { fontSize: "11px", color: "var(--muted)", lineHeight: "1.4", marginBottom: "4px" };
+const notifTimeStyle = { fontSize: "9px", color: "var(--muted)", fontWeight: "500" };
