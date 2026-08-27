@@ -17,8 +17,15 @@ export default function Home() {
         case "driver":
           router.replace("/driver");
           break;
+        case "manager":
+          router.replace("/manager");
+          break;
+        case "superadmin":
+          router.replace("/admin");
+          break;
         default:
-          router.replace("/");
+          // customer — redirect to home route which is /, but we're already here
+          // The AppLayout + Navbar will handle navigation
           break;
       }
     }

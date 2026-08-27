@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-const protectedRoutes = ["/dashboard", "/checkout", "/orders"];
+const protectedRoutes = ["/dashboard", "/checkout", "/orders", "/driver", "/manager", "/admin"];
 const authRoutes = ["/login", "/signup"];
 
 export async function proxy(request) {

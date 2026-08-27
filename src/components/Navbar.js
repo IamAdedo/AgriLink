@@ -48,11 +48,32 @@ export default function Navbar() {
     </>
   );
 
+  const renderManagerTabs = () => (
+    <>
+      <TabBtn href="/manager"><SidebarIcon><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></SidebarIcon><span>Dashboard</span></TabBtn>
+      <TabBtn href="/manager/merchants"><SidebarIcon><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></SidebarIcon><span>Merchants</span></TabBtn>
+      <TabBtn href="/manager/orders"><SidebarIcon><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></SidebarIcon><span>Orders</span></TabBtn>
+      <TabBtn href="/manager/promotions"><SidebarIcon><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></SidebarIcon><span>Promos</span></TabBtn>
+    </>
+  );
+
+  const renderAdminTabs = () => (
+    <>
+      <TabBtn href="/admin"><SidebarIcon><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></SidebarIcon><span>Dashboard</span></TabBtn>
+      <TabBtn href="/admin/users"><SidebarIcon><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></SidebarIcon><span>Users</span></TabBtn>
+      <TabBtn href="/admin/merchants"><SidebarIcon><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></SidebarIcon><span>Merchants</span></TabBtn>
+      <TabBtn href="/admin/orders"><SidebarIcon><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></SidebarIcon><span>Orders</span></TabBtn>
+      <TabBtn href="/admin/settings"><SidebarIcon><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"></path></SidebarIcon><span>Settings</span></TabBtn>
+    </>
+  );
+
   return (
     <nav className="app-nav glass-panel">
       {profile?.role === "customer" && renderCustomerTabs()}
       {profile?.role === "farmer" && renderFarmerTabs()}
       {profile?.role === "driver" && renderDriverTabs()}
+      {profile?.role === "manager" && renderManagerTabs()}
+      {profile?.role === "superadmin" && renderAdminTabs()}
     </nav>
   );
 }
