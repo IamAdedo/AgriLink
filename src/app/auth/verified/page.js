@@ -1,9 +1,18 @@
 "use client";
 
-import React from "react";
-import Link from "next/link";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function VerifiedPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      router.push("/");
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [router]);
+
   return (
     <div style={pageStyle}>
       <div style={cardStyle} className="premium-card">
@@ -16,12 +25,16 @@ export default function VerifiedPage() {
 
         <h1 style={titleStyle}>Email Verified!</h1>
         <p style={descStyle}>
-          Your email address has been successfully confirmed. Your account is now active and ready to use.
+          Your email address has been successfully confirmed. Redirecting you to your dashboard...
         </p>
 
-        <Link href="/login" style={btnStyle}>
-          Proceed to Login
-        </Link>
+        <div style={progressBarStyle}>
+          <div style={progressFillStyle}></div>
+        </div>
+
+        <button onClick={() => router.push("/")} style={btnStyle}>
+          Go to Dashboard
+        </button>
       </div>
     </div>
   );
@@ -66,7 +79,24 @@ const descStyle = {
   fontSize: "14px",
   color: "var(--muted)",
   lineHeight: "1.6",
-  marginBottom: "32px",
+  marginBottom: "24px",
+};
+
+const progressBarStyle = {
+  width: "100%",
+  height: "4px",
+  backgroundColor: "var(--border)",
+  borderRadius: "2px",
+  marginBottom: "24px",
+  overflow: "hidden",
+};
+
+const progressFillStyle = {
+  width: "100%",
+  height: "100%",
+  backgroundColor: "var(--status-delivered)",
+  borderRadius: "2px",
+  animation: "shrink 3s linear forwards",
 };
 
 const btnStyle = {
@@ -79,4 +109,6 @@ const btnStyle = {
   fontWeight: "700",
   textDecoration: "none",
   textAlign: "center",
+  border: "none",
+  cursor: "pointer",
 };
