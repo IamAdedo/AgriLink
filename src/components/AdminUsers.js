@@ -327,6 +327,8 @@ const superadminHighlightStyle = {
 
 const userHeaderStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px',
   justifyContent: 'space-between',
   alignItems: 'flex-start',
   marginBottom: '12px'

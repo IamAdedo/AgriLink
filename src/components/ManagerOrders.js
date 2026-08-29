@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { getManagerOrders } from '@/lib/actions/admin';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function ManagerOrders() {
+  const isMobile = useMediaQuery('(max-width: 480px)');
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
@@ -87,7 +89,7 @@ export default function ManagerOrders() {
                 </span>
               </div>
 
-              <div style={infoGridStyle}>
+              <div style={{ ...infoGridStyle, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
                 <div style={infoItemStyle}>
                   <span style={infoLabelStyle}>Buyer</span>
                   <strong style={infoValueStyle}>{o.profiles?.full_name || 'Unknown'}</strong>

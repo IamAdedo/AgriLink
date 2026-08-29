@@ -3,10 +3,13 @@
 import React, { useState, useEffect } from "react";
 import { useApp } from "@/lib/AppContext";
 import { getProducts } from "@/lib/actions/data";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import Link from "next/link";
 
 export default function CustomerHome() {
   const { addToCart, updateCartQuantity, cart } = useApp();
+  const isMobile = useMediaQuery('(max-width: 480px)');
+  const isSmallMobile = useMediaQuery('(max-width: 380px)');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -124,7 +127,7 @@ export default function CustomerHome() {
       {filteredProducts.length === 0 ? (
         <p style={emptyGridStyle}>No matching produce found nearby.</p>
       ) : (
-        <div style={gridStyle}>
+        <div style={{ ...gridStyle, gridTemplateColumns: isSmallMobile ? '1fr' : isMobile ? 'repeat(2, 1fr)' : gridStyle.gridTemplateColumns }}>
           {filteredProducts.map((prod) => {
             const cartItem = cart.find((item) => item.product.id === prod.id);
             return (
@@ -193,7 +196,7 @@ const searchInputStyle = { flex: 1, border: "none", background: "none", fontSize
 const categoryContainerStyle = { display: "flex", gap: "8px", overflowX: "auto", marginBottom: "16px", paddingBottom: "4px" };
 const categoryBtnStyle = { padding: "8px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", border: "1px solid var(--border)", backgroundColor: "var(--card)", color: "var(--muted)", cursor: "pointer", whiteSpace: "nowrap", transition: "all 0.2s" };
 const activeCategoryBtnStyle = { backgroundColor: "var(--primary)", color: "white", borderColor: "var(--primary)" };
-const gridStyle = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px" };
+const gridStyle = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "16px" };
 const productCardStyle = { overflow: "hidden", display: "flex", flexDirection: "column", height: "100%" };
 const cardImageLinkStyle = { textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", flex: 1, cursor: "pointer" };
 const cardImageWrapperStyle = { position: "relative", height: "140px", backgroundColor: "var(--primary-light)", overflow: "hidden" };

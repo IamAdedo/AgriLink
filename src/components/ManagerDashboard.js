@@ -3,9 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { getManagerOverview } from '@/lib/actions/admin';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function ManagerDashboard() {
   const { profile } = useApp();
+  const isMobile = useMediaQuery('(max-width: 640px)');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -46,7 +48,7 @@ export default function ManagerDashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div style={statsGridStyle}>
+      <div style={{ ...statsGridStyle, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
         <div style={statCardStyle} className="premium-card">
           <span style={statLabelStyle}>TOTAL MERCHANTS</span>
           <h2 style={statValueStyle}>{data?.totalMerchants || 0}</h2>
@@ -250,6 +252,7 @@ const revenueIconStyle = {
 
 const revenueBreakdownStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
   alignItems: 'center',
   backgroundColor: 'rgba(255,255,255,0.1)',
   borderRadius: 'var(--radius-sm)',

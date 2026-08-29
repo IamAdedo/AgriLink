@@ -304,18 +304,25 @@ const orderBodyStyle = {
 const infoRowStyle = {
   display: 'flex',
   justifyContent: 'space-between',
-  alignItems: 'center'
+  alignItems: 'center',
+  gap: '8px'
 };
 
 const infoLabelStyle = {
   fontSize: '11px',
   fontWeight: '600',
-  color: 'var(--muted)'
+  color: 'var(--muted)',
+  flexShrink: 0
 };
 
 const infoValStyle = {
   fontSize: '11px',
-  color: 'var(--foreground)'
+  color: 'var(--foreground)',
+  textAlign: 'right',
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap'
 };
 
 const itemsBoxStyle = {
@@ -331,6 +338,7 @@ const itemsBoxStyle = {
 const itemRowStyle = {
   display: 'flex',
   justifyContent: 'space-between',
+  gap: '8px',
   fontSize: '12px',
   color: 'var(--foreground)',
   fontWeight: '550'

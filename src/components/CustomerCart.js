@@ -330,7 +330,8 @@ const itemImgStyle = {
 };
 
 const itemDetailsStyle = {
-  flex: 1
+  flex: 1,
+  minWidth: 0
 };
 
 const itemVendorStyle = {

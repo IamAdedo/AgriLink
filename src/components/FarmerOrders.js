@@ -3,9 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getMerchantData, updateOrderStatus } from "@/lib/actions/data";
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function FarmerOrders() {
   const router = useRouter();
+  const isMobile = useMediaQuery('(max-width: 480px)');
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
@@ -89,18 +91,18 @@ export default function FarmerOrders() {
               </div>
 
               <div style={orderBodyStyle}>
-                <div style={customerInfoStyle}>
+                <div style={{ ...customerInfoStyle, flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'center' }}>
                   <span>Customer:</span>
-                  <strong>{o.user_id?.slice(0, 8) || 'N/A'}</strong>
+                  <strong style={customerInfoValStyle}>{o.user_id?.slice(0, 8) || 'N/A'}</strong>
                 </div>
-                <div style={customerInfoStyle}>
+                <div style={{ ...customerInfoStyle, flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'center' }}>
                   <span>Delivery Address:</span>
-                  <strong>{o.delivery_address || 'N/A'}</strong>
+                  <strong style={customerInfoValStyle}>{o.delivery_address || 'N/A'}</strong>
                 </div>
                 {o.notes && (
-                  <div style={customerInfoStyle}>
+                  <div style={{ ...customerInfoStyle, flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'center' }}>
                     <span>Notes:</span>
-                    <strong>{o.notes}</strong>
+                    <strong style={customerInfoValStyle}>{o.notes}</strong>
                   </div>
                 )}
               </div>
@@ -244,7 +246,13 @@ const orderBodyStyle = {
 
 const customerInfoStyle = {
   display: 'flex',
-  justifyContent: 'space-between'
+  justifyContent: 'space-between',
+  gap: '8px'
+};
+
+const customerInfoValStyle = {
+  textAlign: 'right',
+  minWidth: 0
 };
 
 const itemsListStyle = {
@@ -267,6 +275,8 @@ const itemRowStyle = {
 
 const orderFooterStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px',
   justifyContent: 'space-between',
   alignItems: 'center',
   borderTop: '1px solid var(--border)',

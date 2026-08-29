@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { getAdminMerchants, adminToggleMerchant } from '@/lib/actions/admin';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function AdminMerchants() {
+  const isMobile = useMediaQuery('(max-width: 480px)');
   const [merchants, setMerchants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
@@ -110,7 +112,7 @@ export default function AdminMerchants() {
                 </div>
               </div>
 
-              <div style={merchantDetailsRowStyle}>
+              <div style={{ ...merchantDetailsRowStyle, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
                 <div style={detailItemStyle}>
                   <span style={detailLabelStyle}>Commission Rate</span>
                   <span style={detailValStyle}>{m.commission_rate || 5}%</span>
@@ -227,6 +229,8 @@ const merchantCardStyle = {
 
 const merchantHeaderStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px',
   justifyContent: 'space-between',
   alignItems: 'flex-start'
 };

@@ -251,12 +251,14 @@ const subTextStyle = {
 
 const statsRowStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
   gap: '12px',
   marginBottom: '24px'
 };
 
 const statCardStyle = {
-  flex: 1,
+  flex: "1 1 120px",
+  minWidth: "120px",
   backgroundColor: 'white',
   padding: '16px 12px',
   textAlign: 'center',

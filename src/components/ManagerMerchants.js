@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { getManagerMerchants, toggleMerchantActive } from '@/lib/actions/admin';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function ManagerMerchants() {
+  const isMobile = useMediaQuery('(max-width: 480px)');
   const [merchants, setMerchants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
@@ -78,10 +80,10 @@ export default function ManagerMerchants() {
                 </span>
               </div>
 
-              <div style={ownerRowStyle}>
+              <div style={{ ...ownerRowStyle, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
                 <span style={ownerLabelStyle}>Owner</span>
                 <span style={ownerValueStyle}>{m.profiles?.full_name || 'Unknown'}</span>
-                <span style={ownerEmailStyle}>{m.profiles?.email || ''}</span>
+                <span style={{ ...ownerEmailStyle, marginLeft: isMobile ? 0 : 'auto' }}>{m.profiles?.email || ''}</span>
               </div>
 
               <div style={toggleRowStyle}>
@@ -174,6 +176,7 @@ const merchantCardStyle = {
 
 const merchantHeaderStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
   justifyContent: 'space-between',
   alignItems: 'flex-start',
   gap: '12px'

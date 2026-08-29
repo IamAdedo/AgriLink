@@ -3,9 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getMerchantData, updateProductStock, createProduct } from "@/lib/actions/data";
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function FarmerInventory() {
   const router = useRouter();
+  const isMobile = useMediaQuery('(max-width: 640px)');
   const [products, setProducts] = useState([]);
   const [merchant, setMerchant] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -136,7 +138,7 @@ export default function FarmerInventory() {
             />
           </div>
 
-          <div style={gridFormStyle}>
+          <div style={{ ...gridFormStyle, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
             <div style={formRowStyle}>
               <label style={labelStyle}>Price (₦)</label>
               <input 
@@ -160,7 +162,7 @@ export default function FarmerInventory() {
             </div>
           </div>
 
-          <div style={gridFormStyle}>
+          <div style={{ ...gridFormStyle, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
             <div style={formRowStyle}>
               <label style={labelStyle}>Stock Quantity</label>
               <input 
@@ -271,6 +273,8 @@ const containerStyle = {
 
 const headerRowStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px',
   justifyContent: 'space-between',
   alignItems: 'center',
   marginBottom: '20px'
@@ -453,7 +457,8 @@ const itemImgStyle = {
 };
 
 const itemDetailsStyle = {
-  flex: 1
+  flex: 1,
+  minWidth: 0
 };
 
 const itemNameStyle = {
@@ -487,6 +492,7 @@ const stockIndicatorStyle = {
   fontSize: '11px',
   color: 'var(--muted)',
   display: 'flex',
+  flexWrap: 'wrap',
   gap: '4px'
 };
 

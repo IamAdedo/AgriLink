@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { getAdminOverview } from '@/lib/actions/admin';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function AdminDashboard() {
+  const isMobile = useMediaQuery('(max-width: 640px)');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -63,7 +65,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* 3x2 Stats Grid */}
-      <div style={statsGridStyle}>
+      <div style={{ ...statsGridStyle, gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(3, 1fr)' }}>
         <div style={statCardStyle} className="premium-card">
           <div style={{ ...statIconStyle, backgroundColor: 'var(--primary-light)' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -303,8 +305,10 @@ const fulfillmentCardStyle = {
 
 const fulfillmentRowStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
   alignItems: 'center',
-  justifyContent: 'space-around'
+  justifyContent: 'space-around',
+  gap: '8px'
 };
 
 const fulfillmentItemStyle = {

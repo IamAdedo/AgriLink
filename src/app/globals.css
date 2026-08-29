@@ -184,6 +184,25 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 4px;
+  overflow-x: auto;
+  max-width: 40vw;
+  flex-shrink: 1;
+}
+
+/* Very small screens: tighten header spacing to prevent overflow */
+@media (max-width: 480px) {
+  .app-header {
+    padding: 0 10px;
+    height: 64px;
+  }
+  .header-nav-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .theme-toggle {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .header-nav-icon {

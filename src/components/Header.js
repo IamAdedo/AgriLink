@@ -174,16 +174,16 @@ const SettingsIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill=
 // --- Styles ---
 const logoContainerStyle = { display: "flex", alignItems: "center", gap: "8px" };
 const logoTextStyle = { fontSize: "22px", fontWeight: "800", color: "var(--primary)", letterSpacing: "-0.02em" };
-const actionsStyle = { display: "flex", alignItems: "center", gap: "8px" };
+const actionsStyle = { display: "flex", alignItems: "center", gap: "8px", overflow: "hidden" };
 const iconBtnStyle = { cursor: "pointer", padding: "8px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", transition: "all 0.2s", backgroundColor: "var(--primary-light)", border: "1px solid var(--border)", color: "var(--foreground)" };
 const badgeStyle = { position: "absolute", top: "-2px", right: "-2px", backgroundColor: "var(--status-cancelled)", color: "white", borderRadius: "50%", width: "18px", height: "18px", fontSize: "10px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid white" };
 const cartBadgeStyle = { position: "absolute", top: "-2px", right: "-4px", backgroundColor: "var(--accent)", color: "white", borderRadius: "50%", width: "15px", height: "15px", fontSize: "9px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 4px rgba(0,100,48,0.2)" };
-const userCardStyle = { display: "flex", alignItems: "center", gap: "10px", padding: "6px 14px 6px 6px", borderRadius: "30px", border: "1px solid var(--border)", backgroundColor: "var(--card)" };
+const userCardStyle = { display: "flex", alignItems: "center", gap: "10px", padding: "6px 14px 6px 6px", borderRadius: "30px", border: "1px solid var(--border)", backgroundColor: "var(--card)", maxWidth: "220px", flexShrink: 0 };
 const avatarStyle = { width: "36px", height: "36px", borderRadius: "50%", backgroundColor: "var(--accent)", color: "white", fontSize: "16px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,100,48,0.15)", flexShrink: 0 };
-const userInfoStyle = { display: "flex", flexDirection: "column" };
-const userNameStyle = { fontSize: "13px", fontWeight: "600", color: "var(--foreground)", lineHeight: "1.2" };
+const userInfoStyle = { display: "flex", flexDirection: "column", minWidth: 0 };
+const userNameStyle = { fontSize: "13px", fontWeight: "600", color: "var(--foreground)", lineHeight: "1.2", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "140px" };
 const userRoleStyle = { fontSize: "10px", color: "var(--muted)", fontWeight: "500" };
-const dropdownStyle = { position: "absolute", top: "42px", right: "0", width: "320px", borderRadius: "16px", boxShadow: "var(--shadow-lg)", border: "1px solid var(--border)", overflow: "hidden", animation: "scaleIn 0.2s ease-out", backgroundColor: "var(--card)" };
+const dropdownStyle = { position: "absolute", top: "42px", right: "0", width: "min(320px, calc(100vw - 32px))", borderRadius: "16px", boxShadow: "var(--shadow-lg)", border: "1px solid var(--border)", overflow: "hidden", animation: "scaleIn 0.2s ease-out", backgroundColor: "var(--card)" };
 const dropdownHeaderStyle = { padding: "12px 16px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "var(--primary-light)" };
 const unreadBadgeStyle = { fontSize: "10px", backgroundColor: "var(--primary)", color: "white", padding: "2px 8px", borderRadius: "10px", fontWeight: "600" };
 const dropdownBodyStyle = { maxHeight: "300px", overflowY: "auto", padding: "8px 0" };

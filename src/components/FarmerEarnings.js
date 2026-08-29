@@ -110,7 +110,7 @@ const titleStyle = {
 
 const statsGridStyle = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
   gap: '12px',
   marginBottom: '24px'
 };
@@ -192,6 +192,8 @@ const logItemStyle = {
   backgroundColor: 'white',
   padding: '14px 16px',
   display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px',
   justifyContent: 'space-between',
   alignItems: 'center'
 };
@@ -199,7 +201,8 @@ const logItemStyle = {
 const logInfoStyle = {
   display: 'flex',
   flexDirection: 'column',
-  gap: '2px'
+  gap: '2px',
+  minWidth: 0
 };
 
 const logDateStyle = {

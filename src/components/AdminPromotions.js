@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { createPromotion, togglePromotionActive } from '@/lib/actions/admin';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function AdminPromotions() {
+  const isMobile = useMediaQuery('(max-width: 640px)');
   const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -123,7 +125,7 @@ export default function AdminPromotions() {
             />
           </div>
 
-          <div style={gridFormStyle}>
+          <div style={{ ...gridFormStyle, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
             <div style={formRowStyle}>
               <label style={labelStyle}>Discount Type</label>
               <select value={discountType} onChange={(e) => setDiscountType(e.target.value)} style={selectStyle}>
@@ -146,7 +148,7 @@ export default function AdminPromotions() {
             </div>
           </div>
 
-          <div style={gridFormStyle}>
+          <div style={{ ...gridFormStyle, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
             <div style={formRowStyle}>
               <label style={labelStyle}>Minimum Basket Value (₦)</label>
               <input
@@ -250,6 +252,8 @@ const containerStyle = {
 
 const headerRowStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px',
   justifyContent: 'space-between',
   alignItems: 'flex-start',
   marginBottom: '20px'
@@ -393,6 +397,7 @@ const promoCardStyle = {
 
 const promoHeaderStyle = {
   display: 'flex',
+  flexWrap: 'wrap',
   justifyContent: 'space-between',
   alignItems: 'flex-start',
   gap: '12px'
