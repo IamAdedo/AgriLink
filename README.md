@@ -1,13 +1,13 @@
 # 🌱 AgriLink — Fresh Farm Connect
 
-> For **DEVHACK 2026 @ Ilorin Innovation Hub** \
+> For **HACK4DEV 2026 @ Ilorin Innovation Hub** \
 > July 17, 2026.
 >> Team Dynamic Minds
 >>> 6th Position
 
 **AgriLink** is a direct farm-to-table digital platform designed to eliminate intermediaries, reduce food waste, and provide urban consumers with instant access to fresh, locally sourced agricultural produce.
 
-🚀 **Live Web App:** [agrilink-devhack.vercel.app](https://agrilink-devhack.vercel.app)
+🚀 **Live Web App:** [agrilink-h4d.vercel.app](https://agrilink-h4d.vercel.app)
 
 ---
 
@@ -94,7 +94,7 @@ Follow these steps to set up and run the project environment locally:
 
 ---
 
-*Built with 💚 for the DevHack Hackathon, Beyond the Screen. Hosted By Ilorin Innovation Hub*
+*Built with 💚 for the Hack4Dev Hackathon, Beyond the Screen. Hosted By Ilorin Innovation Hub*
 
 <div align="center">
 
