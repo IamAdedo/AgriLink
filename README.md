@@ -22,9 +22,9 @@ AgriLink bridges this gap with a modern web application that directly links cons
 Name: Dynamic Minds
 
 ### Team Members
-> **Saheed G. Sasere** - *Team Leader / Presenter / Developer* \
+> **[Saheed G. Sasere](https://wa.me/2348148037884)** - *Team Leader / Presenter / Developer* \
 > **[Balogun Khadijah](https://github.com/Khadijah-02)** - *UI/UX Designer* \
-> **[Ibrahim S. Adedo](https://iamadedo-profile.vercel.app)** - *Lead Developer* \
+> **[Ibrahim S. Adedo](https://iamadedo.vercel.app)** - *Lead Developer* \
 > **Alimi Afeez O**. - *Presentation Designer* \
 > **[Babatunde David](https://linkedin.com/in/david-babatunde12)** - *App testing/Demonstrator* \
 > **Abdulwahab Abdullah** \
